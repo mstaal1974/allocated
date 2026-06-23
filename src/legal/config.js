@@ -106,6 +106,39 @@ export const LEGAL_INPUTS = {
     blocks: 'LocateOwnerRecord branch-boundary copy (free vs on-site release).',
     value: MISSING_LEGAL_INPUT,
   },
+
+  // --- Addendum B §14 (signage & equipment bundle) -------------------------
+  signage_adequacy: {
+    key: 'signage_adequacy',
+    name: 'Signage adequacy',
+    description:
+      'The load-bearing legal question: what makes signage legally sufficient ' +
+      'to establish the basis for removal (required content/wording, minimum ' +
+      'size/visibility, placement, whether different parking bases need ' +
+      'different signage), AND the solicitor-approved sign template(s) the ' +
+      'bundle installs (stored as Asset.spec_ref), AND the legally-required ' +
+      're-verification cadence (if any).',
+    dispatchGating: true,
+    blocks:
+      'Legally-sufficient sign templates; the signage basis for any removal. ' +
+      'The software records only that signage exists and was verified — never ' +
+      'that it is legally adequate.',
+    // Real shape when filled, e.g.:
+    // { templates: [{ id, version, wording, min_size_mm, placement }],
+    //   required_cadence_days: <n|null>, bases: {...} }
+    value: MISSING_LEGAL_INPUT,
+  },
+
+  signage_marketing_claims: {
+    key: 'signage_marketing_claims',
+    name: 'Signage bundle marketing claims',
+    description:
+      'Permissible marketing claims for the signage/equipment bundle — ' +
+      'specifically that it must NOT guarantee lawful towing, only reduce risk.',
+    dispatchGating: false,
+    blocks: 'Any surfaced marketing claim for the signage bundle.',
+    value: MISSING_LEGAL_INPUT,
+  },
 };
 
 // -----------------------------------------------------------------------------

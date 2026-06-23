@@ -93,6 +93,7 @@ slots.
 | **§4 QPS** | `QpsNotification` modelled as a tracked, post-dispatch step (`dispatched → qps_notified`) with timing/method/reference, even though the legal duty sits with the operator. | `src/domain/models.js`, `DispatchResult` in `src/ui/app.js` |
 | **§7/§8 Citations** | Removed the `s.74` signage citation and `Form F5209` everywhere. A statutory citation renders **only** where confirmed in config; all are TODO, so none render. The webhook's demo `client_auth_token` literal is replaced with a secret-store placeholder. | `src/legal/config.js`, `Citation` in `src/ui/app.js` |
 | **§9 Automation** | `check-legal-inputs.mjs` (release gate) fails while a dispatch-gating slot is TODO; `lint-legal-literals.mjs` fails on hard-coded caps/section numbers in UI source; `node --test` covers the state machine, charge branches, gate blocking, and guards. Wired into GitHub Actions. | `scripts/`, `tests/`, `.github/workflows/ci.yml` |
+| **§14 Signage & equipment bundle** *(Addendum B)* | Added the `Asset` register (signs / ANPR cameras / boom gates / bollards / lights) and `SignageAudit` records. Replaced the boolean `signage_verified` with a **derived, factual** state: green only with a current passing audit that is not overdue and has no damaged/missing signs — otherwise the signage gate goes amber and blocks dispatch (reusing the compound-gate hard-block). Audit cadence is per-property config, not hard-coded. The audit records a factual finding (`all_present_legible`), never legal adequacy; legal adequacy is a new dispatch-gating solicitor slot surfaced through the existing no-missing-legal-input condition. | `src/domain/models.js`, `src/domain/signage.js`, `src/domain/gate.js`, `SignagePanel` in `src/ui/app.js` |
 
 ### Architecture
 
@@ -103,9 +104,10 @@ src/
   legal/config.js        ← SINGLE SOURCE OF TRUTH for all legal content + sentinel
   legal/guards.js        outstanding-inputs, citation(), blockedState()
   domain/states.js       workflow state machine (§4)
-  domain/models.js       entity factories (§3)
+  domain/models.js       entity factories (§3 + §14 Asset / SignageAudit)
   domain/gate.js         compound dispatch gate (§2)
   domain/charges.js      charges guardrails (§6)
+  domain/signage.js      derived signage status (§14.3)
   data/seed.js           seeded demo lot (Milton Business Park)
   store.js               framework-agnostic in-memory store + all workflow actions
   ui/app.js              React UI (the four surfaces + overlays)
@@ -130,7 +132,9 @@ Regenerated from the live `MISSING_LEGAL_INPUT` guards. Run
 | **Authority to bind** | ✅ yes | `TowingAuthorisation` signatory validation; contract execution |
 | **Contract template** | ✅ yes | `TowingAuthorisation` "contract executed" precondition |
 | **Towing Consent form** | ✅ yes | Consent reference on every dispatch package; removes/justifies "F5209" |
+| **Signage adequacy** *(Addendum B)* | ✅ yes | Legally-sufficient sign templates; the signage basis for any removal (the software records only that signage exists/was verified — never that it is legally adequate) |
 | **Charge caps** | no | All charge UI; the on-site-release branch fee |
+| **Signage bundle marketing claims** *(Addendum B)* | no | Any surfaced marketing claim for the signage bundle (must not guarantee lawful towing) |
 | **In-product statutory citations** | no | Any surfaced citation; the `s.74` removal stays permanent until confirmed |
 | **Data retention** | no | Evidence purge timing; retention indicators |
 | **Reasonable-steps sufficiency** | no | `LocateOwnerRecord` branch-boundary copy (free vs on-site release) |

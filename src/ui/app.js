@@ -164,6 +164,45 @@ function OperatorCard({ s }) {
   </div>`;
 }
 
+// Signage & equipment bundle — asset register + audit status (Addendum B §14).
+const ASSET_LABELS = { sign: 'Sign', anpr_camera: 'ANPR camera', boom_gate: 'Boom gate', bollard: 'Bollard', warning_light: 'Warning light', other: 'Other' };
+const ASSET_TONE = { active: 'ok', damaged: 'danger', missing: 'danger', retired: 'warn' };
+function SignagePanel({ s, sigStatus }) {
+  const assets = s.assets.filter((a) => a.property_id === s.property.id);
+  const stateTone = { pass: 'ok', none: 'warn', overdue: 'danger', remediation: 'danger' }[sigStatus.state] || 'warn';
+  const firstSign = assets.find((a) => a.asset_type === 'sign');
+  return html`<div style=${{ background: '#fff', border: `1px solid ${C.border}`, borderRadius: 14, overflow: 'hidden' }}>
+    <div style=${{ padding: '14px 17px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: `1px solid ${C.border2}`, flexWrap: 'wrap', gap: 8 }}>
+      <div>
+        <div style=${{ fontSize: 14.5, fontWeight: 800 }}>Signage & equipment register</div>
+        <div style=${{ fontSize: 11.5, color: C.muted, marginTop: 1 }}>Bundled product · ${assets.length} assets · re-verify every ${s.property.audit_cadence_days} days</div>
+      </div>
+      <div style=${{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <${Pill} tone=${stateTone}>Signage ${sigStatus.state}<//>
+        ${sigStatus.nextDueAt && html`<span style=${{ fontSize: 11, color: C.muted, fontFamily: C.mono }}>next due ${new Date(sigStatus.nextDueAt).toLocaleDateString('en-AU', { day: '2-digit', month: 'short' })}</span>`}
+      </div>
+    </div>
+    <div>
+      ${assets.map((a) => html`<div key=${a.id} style=${{ display: 'grid', gridTemplateColumns: '120px 1fr 110px', padding: '10px 17px', borderBottom: '1px solid #F2F3F5', alignItems: 'center', gap: 10 }}>
+        <div style=${{ fontSize: 12.5, fontWeight: 700 }}>${ASSET_LABELS[a.asset_type]}</div>
+        <div style=${{ fontSize: 12, color: '#3A3E45' }}>${a.location_desc}</div>
+        <div style=${{ display: 'flex', justifyContent: 'flex-end' }}><${Pill} tone=${ASSET_TONE[a.status] || 'ok'}>${a.status}<//></div>
+      </div>`)}
+    </div>
+    <div style=${{ padding: '12px 17px', display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', borderTop: `1px solid ${C.border2}`, background: C.subtle }}>
+      ${firstSign && html`<button onClick=${() => store.markAssetStatus(firstSign.id, firstSign.status === 'damaged' ? 'active' : 'damaged')} style=${{ background: '#fff', border: `1px solid ${C.border}`, cursor: 'pointer', font: 'inherit', fontSize: 11.5, fontWeight: 700, padding: '7px 11px', borderRadius: 8, color: '#3A3E45' }}>${firstSign.status === 'damaged' ? 'Restore sign (demo)' : 'Report sign damaged (demo)'}</button>`}
+      ${sigStatus.ok && html`<button onClick=${() => store.expireSignageAudit()} style=${{ background: '#fff', border: `1px solid ${C.border}`, cursor: 'pointer', font: 'inherit', fontSize: 11.5, fontWeight: 700, padding: '7px 11px', borderRadius: 8, color: '#3A3E45' }}>Fast-forward audit due (demo)</button>`}
+      <button onClick=${() => store.openSignage()} style=${{ background: C.brand, color: '#fff', border: 'none', cursor: 'pointer', font: 'inherit', fontSize: 11.5, fontWeight: 700, padding: '7px 11px', borderRadius: 8 }}>Record signage audit</button>
+    </div>
+    <div style=${{ padding: '0 17px 14px' }}>
+      <div style=${{ marginTop: 12 }}><${LegalBlock} slot="signage_adequacy" /></div>
+      <div style=${{ marginTop: 8, fontSize: 11, color: C.muted, lineHeight: 1.5 }}>
+        Audits record what an authorised person <strong>observed</strong> (present, legible, placed). They do not assert that signage is legally adequate — that is gated by the Signage adequacy legal input above.
+      </div>
+    </div>
+  </div>`;
+}
+
 // =============================================================================
 // Dashboard (spec §2 gate)
 // =============================================================================
@@ -172,7 +211,8 @@ function Dashboard({ s }) {
   const live = s.logs.filter((l) => !isTerminal(l.status) && l.status !== STATES.DISPATCHED);
   const overview = s.dashVariant === 'overview';
   const gateLog = store.findLog(s.selectedLogId) || s.logs[0];
-  const gate = evaluateDispatchGate({ property: s.property, authorisation: s.authorisation, log: gateLog, locateRecord: store.locateFor(gateLog) });
+  const sigStatus = store.signageStatus();
+  const gate = evaluateDispatchGate({ property: s.property, authorisation: s.authorisation, log: gateLog, locateRecord: store.locateFor(gateLog), signageStatus: sigStatus });
 
   const metric = (label, value, sub, danger) => html`<div style=${{ background: '#fff', border: `1px solid ${C.border}`, borderRadius: 14, padding: '16px 17px' }}>
     <div style=${{ fontSize: 12, fontWeight: 600, color: C.muted, marginBottom: 8 }}>${label}</div>
@@ -192,7 +232,7 @@ function Dashboard({ s }) {
     </div>
 
     <div style=${{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 14, marginBottom: 16 }}>
-      ${metric('Active Properties', 1, s.property.signage_verified ? 'Signage verified' : 'Signage unverified')}
+      ${metric('Active Properties', 1, sigStatus.ok ? 'Signage verified' : 'Signage ' + sigStatus.state)}
       ${metric('Allocated Bays', s.property.bays, `across ${s.property.tenancies} tenancies`)}
       ${metric('Violations in Progress', live.length, live.length ? 'needs review' : 'lot clear', live.length > 0)}
       ${metric('Completed Tows · 30d', 0, 'dispatch gated')}
@@ -203,11 +243,13 @@ function Dashboard({ s }) {
       <${GateChecklist} gate=${gate} title=${`Compound dispatch gate · ${gateLog ? gateLog.plate : '—'}`} />
       <div style=${{ display: 'flex', gap: 10, marginTop: 10, flexWrap: 'wrap' }}>
         <button onClick=${() => store.openSignage()} style=${{ background: C.ink, color: '#fff', border: 'none', cursor: 'pointer', font: 'inherit', fontSize: 12.5, fontWeight: 700, padding: '9px 15px', borderRadius: 9 }}>
-          ${s.property.signage_verified ? 'Signage verified ✓' : 'Upload & verify signage'}
+          ${sigStatus.ok ? 'Re-verify signage' : 'Record signage audit'}
         </button>
         <div style=${{ flex: 1 }}></div>
       </div>
     </div>
+
+    ${overview && html`<div style=${{ marginBottom: 16 }}><${SignagePanel} s=${s} sigStatus=${sigStatus} /></div>`}
 
     ${overview ? html`
     <div style=${{ display: 'grid', gridTemplateColumns: '1.9fr 1fr', gap: 16, alignItems: 'start' }}>
@@ -506,7 +548,7 @@ function Approvals({ s }) {
 function ApprovalDetail({ s, log }) {
   const auth = s.authorisation;
   const authStat = store.authStatus();
-  const gate = evaluateDispatchGate({ property: s.property, authorisation: auth, log, locateRecord: store.locateFor(log) });
+  const gate = evaluateDispatchGate({ property: s.property, authorisation: auth, log, locateRecord: store.locateFor(log), signageStatus: store.signageStatus() });
   const charges = store.chargesFor(log.id);
   const dispatched = log.status === STATES.DISPATCHED || log.status === STATES.QPS_NOTIFIED;
 
@@ -735,11 +777,12 @@ function SignageModal({ s }) {
           <span style=${{ fontSize: 13, color: '#3A3E45', fontWeight: 500 }}>${label}</span>
         </button>`)}
       </div>
+      <div style=${{ padding: '0 24px' }}><${LegalBlock} slot="signage_adequacy" compact=${true} /></div>
       <div style=${{ padding: '16px 24px', borderTop: `1px solid ${C.border2}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, background: C.subtle }}>
-        <div style=${{ fontSize: 11.5, color: C.muted, maxWidth: 300, lineHeight: 1.45 }}>Signage proof is one input into the compound dispatch gate — not the whole gate.</div>
+        <div style=${{ fontSize: 11.5, color: C.muted, maxWidth: 320, lineHeight: 1.45 }}>Records a factual audit (present, legible, placed) — not a legal-adequacy finding. One input into the compound dispatch gate, not the whole gate.</div>
         <div style=${{ display: 'flex', gap: 10, flex: 'none' }}>
           <button onClick=${() => store.closeSignage()} style=${{ background: '#fff', border: '1px solid #DADDE2', cursor: 'pointer', font: 'inherit', fontSize: 13, fontWeight: 700, padding: '11px 18px', borderRadius: 10, color: '#3A3E45' }}>Cancel</button>
-          <button disabled=${!ready} onClick=${() => store.confirmSignage()} style=${{ background: ready ? C.okDot : '#C5C9CF', color: '#fff', border: 'none', cursor: ready ? 'pointer' : 'not-allowed', font: 'inherit', fontSize: 13, fontWeight: 700, padding: '11px 18px', borderRadius: 10 }}>Verify signage condition</button>
+          <button disabled=${!ready} onClick=${() => store.confirmSignage()} style=${{ background: ready ? C.okDot : '#C5C9CF', color: '#fff', border: 'none', cursor: ready ? 'pointer' : 'not-allowed', font: 'inherit', fontSize: 13, fontWeight: 700, padding: '11px 18px', borderRadius: 10 }}>Record audit</button>
         </div>
       </div>
     </div>

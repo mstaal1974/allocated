@@ -13,6 +13,8 @@
 import {
   createTowingAuthorisation,
   createComplianceLog,
+  createAsset,
+  ASSET_TYPE,
 } from '../domain/models.js';
 import { STATES } from '../domain/states.js';
 
@@ -27,8 +29,21 @@ export function buildSeed(now = Date.now()) {
     tenancies: 6,
     // Compound-gate property-level facts:
     regulated_area_verified: true,
-    signage_verified: false, // toggled on via the signage modal in-app
+    // Signage is now DERIVED from SignageAudit records (Addendum B §14.3), not a
+    // boolean. Re-verification cadence is per-property operational config (set by
+    // the subscription tier) — NOT hard-coded in logic, and NOT a legal figure.
+    audit_cadence_days: 90,
   };
+
+  // Asset register (§14.2). Seeded with the bundle's signs + equipment. There is
+  // no passing SignageAudit yet, so the derived signage gate starts amber until
+  // an authorised person records one in-app.
+  const assets = [
+    createAsset({ id: 'as_sign_n', property_id: property.id, asset_type: ASSET_TYPE.SIGN, spec_ref: 'signage_adequacy:template', location_desc: 'Main entry, north', installed_at: now - 30 * 86400000, install_photo_url: 'evidence://install/sign_n' }),
+    createAsset({ id: 'as_sign_s', property_id: property.id, asset_type: ASSET_TYPE.SIGN, spec_ref: 'signage_adequacy:template', location_desc: 'Loading dock, south', installed_at: now - 30 * 86400000, install_photo_url: 'evidence://install/sign_s' }),
+    createAsset({ id: 'as_cam_1', property_id: property.id, asset_type: ASSET_TYPE.ANPR_CAMERA, spec_ref: 'anpr-fixed-v2', location_desc: 'Main entry gantry', installed_at: now - 30 * 86400000 }),
+    createAsset({ id: 'as_boom_1', property_id: property.id, asset_type: ASSET_TYPE.BOOM_GATE, spec_ref: 'boom-std', location_desc: 'Visitor entry', installed_at: now - 30 * 86400000 }),
+  ];
 
   const operator = {
     name: 'Brisbane Metro Towing',
@@ -78,5 +93,5 @@ export function buildSeed(now = Date.now()) {
     }),
   ];
 
-  return { property, operator, authorisation, whitelist, logs };
+  return { property, operator, authorisation, whitelist, logs, assets };
 }

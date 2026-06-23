@@ -171,6 +171,61 @@ export function markStepDone(record, key, geo = null, now = Date.now()) {
 }
 
 // -----------------------------------------------------------------------------
+// Asset (Addendum B §14.2) — a physical item installed at a property.
+// -----------------------------------------------------------------------------
+export const ASSET_TYPE = Object.freeze({
+  SIGN: 'sign', ANPR_CAMERA: 'anpr_camera', BOOM_GATE: 'boom_gate',
+  BOLLARD: 'bollard', WARNING_LIGHT: 'warning_light', OTHER: 'other',
+});
+
+export const ASSET_STATUS = Object.freeze({
+  ACTIVE: 'active', DAMAGED: 'damaged', MISSING: 'missing', RETIRED: 'retired',
+});
+
+export function createAsset(init) {
+  return {
+    id: init.id || uid('asset'),
+    property_id: init.property_id,
+    asset_type: init.asset_type,
+    // Which sign template / equipment model. For signs, the legally-approved
+    // wording is a solicitor artifact (signage_adequacy) — spec_ref only points
+    // at it; the software never stores or asserts the legal wording itself.
+    spec_ref: init.spec_ref ?? null,
+    location_desc: init.location_desc || '',
+    geo_lat: init.geo_lat ?? null,
+    geo_lng: init.geo_lng ?? null,
+    installed_at: init.installed_at ?? null,
+    install_photo_url: init.install_photo_url ?? null,
+    status: init.status || ASSET_STATUS.ACTIVE,
+  };
+}
+
+// -----------------------------------------------------------------------------
+// SignageAudit (Addendum B §14.2) — a point-in-time verification of signage.
+//
+// Records what an auditor OBSERVED (present, legible, placed). It is a FACTUAL
+// finding, never a legal-adequacy assertion — keep `all_present_legible` factual
+// and never auto-derive a legal conclusion from it.
+// -----------------------------------------------------------------------------
+export const AUDIT_RESULT = Object.freeze({
+  PASS: 'pass', FAIL: 'fail', REMEDIATION_REQUIRED: 'remediation_required',
+});
+
+export function createSignageAudit(init) {
+  return {
+    id: init.id || uid('audit'),
+    property_id: init.property_id,
+    audited_by_user_id: init.audited_by_user_id ?? null,
+    audited_at: init.audited_at ?? Date.now(),
+    assets_checked: init.assets_checked || [], // [{ asset_id, condition }]
+    all_present_legible: init.all_present_legible ?? false, // factual finding only
+    photo_urls: init.photo_urls || [],
+    next_due_at: init.next_due_at ?? null, // drives the re-verification schedule
+    result: init.result || AUDIT_RESULT.REMEDIATION_REQUIRED,
+  };
+}
+
+// -----------------------------------------------------------------------------
 // QpsNotification (§4 qps_notified)
 // -----------------------------------------------------------------------------
 // The legal duty to notify QPS sits with the OPERATOR; we model the proof as a

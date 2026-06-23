@@ -11,11 +11,15 @@ import {
   createComplianceLog,
   createLocateOwnerRecord,
   createQpsNotification,
+  createSignageAudit,
   markStepDone,
   authorisationStatus,
+  ASSET_TYPE,
+  AUDIT_RESULT,
 } from './domain/models.js';
 import { STATES, transition, canTransition } from './domain/states.js';
 import { evaluateDispatchGate } from './domain/gate.js';
+import { deriveSignageStatus } from './domain/signage.js';
 import { computeCharges, assertNoForbiddenLines } from './domain/charges.js';
 
 export function createStore(now = Date.now()) {
@@ -34,6 +38,10 @@ export function createStore(now = Date.now()) {
     logs: seed.logs,
     locateRecords: {}, // id -> LocateOwnerRecord
     qpsNotifications: {}, // id -> QpsNotification
+
+    // Addendum B §14: asset register + signage audits.
+    assets: seed.assets, // Asset[]
+    signageAudits: [], // SignageAudit[] (none yet -> signage gate starts amber)
 
     // capture flow sub-state
     cap: { stage: 'viewfinder', plate: null, conf: null, whitelisted: false, logId: null, editPlate: '' },
@@ -150,6 +158,13 @@ export function createStore(now = Date.now()) {
     updateLog(logId, { status: transition(log.status, target) });
   }
 
+  // ---- signage status (Addendum B §14.3) -----------------------------------
+  function signageStatus() {
+    return deriveSignageStatus({
+      property: state.property, assets: state.assets, audits: state.signageAudits, now: state.now,
+    });
+  }
+
   // ---- dispatch (compound-gated) -------------------------------------------
   function gateFor(logId) {
     const log = findLog(logId);
@@ -158,6 +173,7 @@ export function createStore(now = Date.now()) {
       authorisation: state.authorisation,
       log,
       locateRecord: locateFor(log),
+      signageStatus: signageStatus(),
     });
   }
   function dispatch(logId) {
@@ -188,11 +204,35 @@ export function createStore(now = Date.now()) {
   const uploadSlot = (key) => set((s) => ({ signage: { ...s.signage, [key]: true } }));
   const removeSlot = (key) => set((s) => ({ signage: { ...s.signage, [key]: false } }));
   const toggleCheck = (key) => set((s) => ({ signage: { ...s.signage, [key]: !s.signage[key] } }));
+  // Recording a signage audit (replaces the old boolean verify). Requires both
+  // evidence photos + the factual declaration. Sets next_due_at from the
+  // property's operational cadence config (NOT hard-coded, NOT a legal figure).
+  // `all_present_legible` is a FACTUAL finding — never a legal-adequacy claim.
   function confirmSignage() {
     const g = state.signage;
-    if (g.bayEntry && g.perimeter && g.c1 && g.c2 && g.c3) {
-      set((s) => ({ property: { ...s.property, signage_verified: true }, signageOpen: false }));
-    }
+    if (!(g.bayEntry && g.perimeter && g.c1 && g.c2 && g.c3)) return;
+    const t = Date.now();
+    const cadenceMs = (state.property.audit_cadence_days || 90) * 86400000;
+    const signAssets = state.assets.filter((a) => a.property_id === state.property.id && a.asset_type === ASSET_TYPE.SIGN);
+    const audit = createSignageAudit({
+      property_id: state.property.id,
+      audited_by_user_id: state.authorisation.signatory_identity ? 'user_michael_staal' : null,
+      audited_at: t,
+      assets_checked: signAssets.map((a) => ({ asset_id: a.id, condition: a.status })),
+      all_present_legible: true,
+      photo_urls: ['evidence://audit/bay_entry', 'evidence://audit/perimeter'],
+      next_due_at: t + cadenceMs,
+      result: AUDIT_RESULT.PASS,
+    });
+    set((s) => ({ signageAudits: [audit, ...s.signageAudits], signageOpen: false, signage: { bayEntry: false, perimeter: false, c1: false, c2: false, c3: false } }));
+  }
+  // Asset condition change (e.g. a sign reported damaged) -> signage gate reacts.
+  const markAssetStatus = (assetId, status) =>
+    set((s) => ({ assets: s.assets.map((a) => (a.id === assetId ? { ...a, status } : a)) }));
+  // Demo: expire the current audit so the gate goes overdue/amber.
+  function expireSignageAudit() {
+    const t = Date.now();
+    set((s) => ({ signageAudits: s.signageAudits.map((a, i) => (i === 0 ? { ...a, next_due_at: t - 1000 } : a)) }));
   }
 
   // ---- kiosk ----------------------------------------------------------------
@@ -217,13 +257,13 @@ export function createStore(now = Date.now()) {
   return {
     get, subscribe,
     // derived helpers
-    norm, findLog, locateFor, gateFor, chargesFor,
+    norm, findLog, locateFor, gateFor, chargesFor, signageStatus,
     authStatus: () => authorisationStatus(state.authorisation, state.now),
     // actions
     runScan, resolvePlate, setCapEdit, confirmPlate, skipGrace, captureVerify, captureReset, beginReasonableSteps,
     beginLocating, markLocateStep, captureWindscreenPhoto, completeLoad, completeLocateSteps, ownerReturned,
     dispatch, notifyQps,
-    openSignage, closeSignage, uploadSlot, removeSlot, toggleCheck, confirmSignage,
+    openSignage, closeSignage, uploadSlot, removeSlot, toggleCheck, confirmSignage, markAssetStatus, expireSignageAudit,
     setKPlate, setKPhone, pickReason, kioskSubmit, kioskReset,
     go, setDashVariant, selectLog, setSigDrawn, tick,
   };

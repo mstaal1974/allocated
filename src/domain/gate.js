@@ -22,6 +22,7 @@ import { isMissing } from '../legal/config.js';
  * @param {object} args.authorisation       - the active TowingAuthorisation
  * @param {object} args.log                 - the ComplianceLog being dispatched
  * @param {object|null} args.locateRecord   - the per-event LocateOwnerRecord
+ * @param {object|null} args.signageStatus  - derived signage status (Addendum B §14.3)
  * @returns {{
  *   conditions: { key:string, label:string, met:boolean, detail:string }[],
  *   missingLegalInputs: { key:string, name:string }[],
@@ -29,7 +30,7 @@ import { isMissing } from '../legal/config.js';
  *   blockedReasons: string[],
  * }}
  */
-export function evaluateDispatchGate({ property, authorisation, log, locateRecord }) {
+export function evaluateDispatchGate({ property, authorisation, log, locateRecord, signageStatus }) {
   const conditions = [];
 
   // ---- Property-level preconditions ----------------------------------------
@@ -64,11 +65,19 @@ export function evaluateDispatchGate({ property, authorisation, log, locateRecor
     detail: 'Requires the official TMR Towing Consent form.',
   });
 
+  // Derived, FACTUAL signage state (Addendum B §14.3): a current passing audit,
+  // not overdue, no damaged/missing signs. Falls back to the legacy boolean when
+  // no derived status is supplied (keeps older callers/tests working). This is
+  // "present & verified", NOT a legal-adequacy assertion — adequacy is gated via
+  // the signage_adequacy solicitor slot through no_missing_legal_input below.
+  const signageMet = signageStatus ? signageStatus.ok : !!property?.signage_verified;
   conditions.push({
     key: 'signage_verified',
-    label: 'Signage verified',
-    met: !!property?.signage_verified,
-    detail: 'Photographic proof of compliant private-property towing signage.',
+    label: 'Signage present & verified (current audit)',
+    met: signageMet,
+    detail: signageStatus && !signageStatus.ok
+      ? signageStatus.reason
+      : 'A current passing signage audit exists for this property.',
   });
 
   conditions.push({
