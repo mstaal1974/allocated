@@ -1,0 +1,40 @@
+name: CI
+
+# Two distinct gates (TASK §9):
+#   * engine        — unit tests + legal-literal lint. MUST be green. Proves the
+#                     state machine, charges guardrails, and legal guards behave.
+#   * release-gate  — the "can this ship live?" gate. FAILS by design while any
+#                     dispatch-gating legal input is still on TODO, so the app can
+#                     never be released live with an unfilled solicitor slot in a
+#                     dispatch path. Expected red until a solicitor fills the slots.
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  engine:
+    name: Engine (tests + legal-literal lint)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      # No dependencies to install — tests use Node's built-in runner and the
+      # app's own pure-logic ESM modules.
+      - name: Legal-literal lint (no hard-coded caps / section numbers in UI)
+        run: npm run lint:legal
+      - name: Unit tests (state machine, charges, gate, guards)
+        run: npm test
+
+  release-gate:
+    name: Release gate (blocks while legal inputs outstanding)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Fail if any dispatch-gating legal input is still on TODO
+        run: npm run check:legal

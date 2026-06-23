@@ -1,0 +1,19 @@
+{
+  "name": "allocated-compliance-engine",
+  "version": "0.2.0",
+  "description": "Allocated — Strata & Commercial Parking Compliance Engine (QLD Tow Truck Act 2023 / Regulation 2024). Spec-driven evolution of the prototype.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "npx --yes serve . -l 5173",
+    "serve": "npx --yes serve . -l 5173",
+    "test": "node --test",
+    "lint:legal": "node scripts/lint-legal-literals.mjs",
+    "check:legal": "node scripts/check-legal-inputs.mjs",
+    "verify": "npm run lint:legal && npm test",
+    "release-gate": "npm run verify && npm run check:legal"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

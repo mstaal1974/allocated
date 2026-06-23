@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;}
+  body{margin:0;background:#F4F5F7;}
+  ::selection{background:rgba(91,75,219,.18);}
+  @keyframes alc-scan{0%{transform:translateY(-46px)}100%{transform:translateY(46px)}}
+  @keyframes alc-spin{to{transform:rotate(360deg)}}
+  @keyframes alc-pulse{0%,100%{opacity:1}50%{opacity:.35}}
+  @keyframes alc-rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+  canvas{touch-action:none;}
+  .alc-scroll::-webkit-scrollbar{width:8px;height:8px}
+  .alc-scroll::-webkit-scrollbar-thumb{background:#D6D9DE;border-radius:8px}
+</style>
+</helmet>
+<div style="font-family:'Hanken Grotesk',system-ui,sans-serif;min-height:100vh;color:#16181D;-webkit-font-smoothing:antialiased;">
+
+  <!-- ============ TOP BAR ============ -->
+  <div style="height:60px;background:#16181D;display:flex;align-items:center;justify-content:space-between;padding:0 22px;position:sticky;top:0;z-index:40;">
+    <div style="display:flex;align-items:center;gap:11px;">
+      <div style="width:30px;height:30px;border-radius:8px;background:#5B4BDB;display:flex;align-items:center;justify-content:center;flex:none;">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="12" rx="2.5" stroke="#fff" stroke-width="1.6"/><path d="M5.4 11V5h2.4a1.9 1.9 0 0 1 0 3.8H5.4" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div style="font-weight:800;font-size:17px;letter-spacing:-0.02em;color:#fff;">Allocated</div>
+      <div style="width:1px;height:20px;background:#33363D;margin:0 4px;"></div>
+      <button onClick="{{ noop }}" style="display:flex;align-items:center;gap:8px;background:#212329;border:1px solid #2E3138;border-radius:9px;padding:6px 11px;cursor:pointer;color:#E8EAED;font-family:inherit;font-size:13px;font-weight:600;">
+        <span style="width:7px;height:7px;border-radius:50%;background:#3FBF7F;"></span>
+        Milton Business Park
+        <svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M3 4.5 6 7.5 9 4.5" stroke="#9AA0A8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+    <div style="display:flex;align-items:center;gap:14px;">
+      <div style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#7C8088;background:#212329;border:1px solid #2E3138;padding:5px 10px;border-radius:7px;">
+        <svg width="13" height="13" viewBox="0 0 14 14" fill="none"><path d="M7 1.2 12 3.3v3.3c0 3-2 5.2-5 6.2-3-1-5-3.2-5-6.2V3.3L7 1.2Z" stroke="#5B4BDB" stroke-width="1.4" stroke-linejoin="round"/><path d="M4.8 7 6.4 8.5 9.4 5.4" stroke="#5B4BDB" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Tow Truck Act 2023 mode
+      </div>
+      <div style="display:flex;align-items:center;gap:9px;">
+        <div style="text-align:right;line-height:1.15;">
+          <div style="font-size:12.5px;font-weight:700;color:#fff;">Michael Staal</div>
+          <div style="font-size:10.5px;color:#7C8088;">Property Manager</div>
+        </div>
+        <div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#5B4BDB,#8B6FE8);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:12.5px;">MS</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SURFACE TABS ============ -->
+  <div style="background:#fff;border-bottom:1px solid #E6E8EC;padding:0 22px;display:flex;gap:4px;position:sticky;top:60px;z-index:39;">
+    <sc-for list="{{ tabs }}" as="tab" hint-placeholder-count="4">
+      <button onClick="{{ tab.onClick }}" style="position:relative;background:none;border:none;cursor:pointer;font-family:inherit;padding:14px 16px 13px;display:flex;flex-direction:column;gap:1px;align-items:flex-start;">
+        <span style="font-size:13.5px;font-weight:700;color:{{ tab.fg }};letter-spacing:-0.01em;">{{ tab.label }}</span>
+        <span style="font-size:10.5px;font-weight:500;color:#A2A7AE;">{{ tab.sub }}</span>
+        <sc-if value="{{ tab.active }}" hint-placeholder-val="{{ true }}"><span style="position:absolute;left:12px;right:12px;bottom:-1px;height:2.5px;background:#5B4BDB;border-radius:2px;"></span></sc-if>
+      </button>
+    </sc-for>
+  </div>
+
+  <!-- ============ DASHBOARD ============ -->
+  <sc-if value="{{ isDashboard }}" hint-placeholder-val="{{ true }}">
+  <div style="max-width:1200px;margin:0 auto;padding:24px 22px 60px;">
+
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:12px;">
+      <div>
+        <div style="font-size:21px;font-weight:800;letter-spacing:-0.02em;">Compliance Overview</div>
+        <div style="font-size:13px;color:#7C8088;margin-top:1px;">Milton Business Park · 123 Coronation Drive, Milton QLD 4064</div>
+      </div>
+      <div style="display:flex;background:#EDEEF1;border-radius:10px;padding:3px;gap:2px;">
+        <button onClick="{{ setOverview }}" style="border:none;cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:700;padding:7px 14px;border-radius:8px;background:{{ ovBg }};color:{{ ovFg }};box-shadow:{{ ovShadow }};">Overview</button>
+        <button onClick="{{ setOps }}" style="border:none;cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:700;padding:7px 14px;border-radius:8px;background:{{ opBg }};color:{{ opFg }};box-shadow:{{ opShadow }};">Live Ops</button>
+      </div>
+    </div>
+
+    <!-- metric cards -->
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px;">
+      <div style="background:#fff;border:1px solid #E6E8EC;border-radius:14px;padding:16px 17px;">
+        <div style="font-size:12px;font-weight:600;color:#8A9099;margin-bottom:8px;">Active Properties</div>
+        <div style="font-size:28px;font-weight:800;letter-spacing:-0.03em;">{{ m.properties }}</div>
+        <div style="font-size:11.5px;color:#3FBF7F;font-weight:600;margin-top:4px;">All signage verified</div>
+      </div>
+      <div style="background:#fff;border:1px solid #E6E8EC;border-radius:14px;padding:16px 17px;">
+        <div style="font-size:12px;font-weight:600;color:#8A9099;margin-bottom:8px;">Allocated Bays</div>
+        <div style="font-size:28px;font-weight:800;letter-spacing:-0.03em;">{{ m.bays }}</div>
+        <div style="font-size:11.5px;color:#8A9099;font-weight:600;margin-top:4px;">across 6 tenancies</div>
+      </div>
+      <div style="background:#fff;border:1px solid #E6E8EC;border-radius:14px;padding:16px 17px;position:relative;overflow:hidden;">
+        <div style="font-size:12px;font-weight:600;color:#8A9099;margin-bottom:8px;">Violations in Progress</div>
+        <div style="font-size:28px;font-weight:800;letter-spacing:-0.03em;color:{{ vipColor }};">{{ m.violations }}</div>
+        <div style="font-size:11.5px;color:#C0492F;font-weight:600;margin-top:4px;">{{ m.violationsSub }}</div>
+      </div>
+      <div style="background:#fff;border:1px solid #E6E8EC;border-radius:14px;padding:16px 17px;">
+        <div style="font-size:12px;font-weight:600;color:#8A9099;margin-bottom:8px;">Completed Tows · 30d</div>
+        <div style="font-size:28px;font-weight:800;letter-spacing:-0.03em;">{{ m.completed }}</div>
+        <div style="font-size:11.5px;color:#8A9099;font-weight:600;margin-top:4px;">via {{ towOp }}</div>
+      </div>
+    </div>
+
+    <!-- signage gate -->
+    <sc-if value="{{ signageBlocked }}" hint-placeholder-val="{{ true }}">
+    <div style="background:#FBF4E5;border:1px solid #EFD9A8;border-radius:13px;padding:14px 16px;display:flex;align-items:center;gap:14px;margin-bottom:16px;">
+      <div style="width:34px;height:34px;border-radius:9px;background:#F4E2B6;display:flex;align-items:center;justify-content:center;flex:none;">
+        <svg width="17" height="17" viewBox="0 0 18 18" fill="none"><path d="M9 2 16.5 15.5H1.5L9 2Z" stroke="#9A6212" stroke-width="1.5" stroke-linejoin="round"/><path d="M9 7v3.5" stroke="#9A6212" stroke-width="1.6" stroke-linecap="round"/><circle cx="9" cy="12.6" r="0.9" fill="#9A6212"/></svg>
+      </div>
+      <div style="flex:1;">
+        <div style="font-size:13.5px;font-weight:700;color:#7A5210;">Dispatch is disabled — TMR signage proof required</div>
+        <div style="font-size:12px;color:#9A7430;margin-top:1px;">Upload photographic proof of compliant private-property towing signage (s.74 Tow Truck Regulation 2024) to enable the approval & dispatch modules.</div>
+      </div>
+      <button onClick="{{ verifySignage }}" style="background:#9A6212;color:#fff;border:none;cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:700;padding:9px 15px;border-radius:9px;flex:none;">Upload &amp; verify signage</button>
+    </div>
+    </sc-if>
+    <sc-if value="{{ signageOk }}" hint-placeholder-val="{{ true }}">
+    <div style="background:#EAF6EF;border:1px solid #BFE6CF;border-radius:13px;padding:11px 16px;display:flex;align-items:center;gap:10px;margin-bottom:16px;">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.6" stroke="#1E7A4D" stroke-width="1.4"/><path d="M5.2 8.2 7 10l3.6-3.8" stroke="#1E7A4D" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div style="font-size:12.5px;font-weight:700;color:#1E7A4D;">TMR signage verified — dispatch modules enabled.</div>
+      <div style="font-size:11.5px;color:#5C8C72;">Bay-entry &amp; perimeter signage · uploaded 12 Jun 2026</div>
+    </div>
+    </sc-if>
+
+    <!-- ===== OVERVIEW VARIANT ===== -->
+    <sc-if value="{{ dashOverview }}" hint-placeholder-val="{{ true }}">
+    <div style="display:grid;grid-template-columns:1.9fr 1fr;gap:16px;align-items:start;">
+      <!-- whitelist grid -->
+      <div style="background:#fff;border:1px solid #E6E8EC;border-radius:14px;overflow:hidden;">
+        <div style="padding:14px 17px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #EEF0F2;">
+          <div>
+            <div style="font-size:14.5px;font-weight:800;letter-spacing:-0.01em;">Vehicle Whitelist</div>
+            <div style="font-size:11.5px;color:#8A9099;margin-top:1px;">Live · {{ whitelistCount }} registered plates</div>
+          </div>
+          <div style="font-size:11px;font-weight:700;color:#5B4BDB;background:#EEEBFB;padding:5px 9px;border-radius:7px;font-family:'JetBrains Mono',monospace;">indexed</div>
+        </div>
+        <div style="display:grid;grid-template-columns:118px 84px 1fr 120px 104px;padding:9px 17px;background:#FAFAFB;border-bottom:1px solid #EEF0F2;font-size:10.5px;font-weight:700;color:#9AA0A8;text-transform:uppercase;letter-spacing:0.04em;">
+          <div>Plate</div><div>Holder</div><div>Tenancy</div><div>Expiry</div><div style="text-align:right;">Status</div>
+        </div>
+        <div class="alc-scroll" style="max-height:330px;overflow-y:auto;">
+          <sc-for list="{{ whitelistRows }}" as="r" hint-placeholder-count="6">
+            <div style="display:grid;grid-template-columns:118px 84px 1fr 120px 104px;padding:11px 17px;border-bottom:1px solid #F2F3F5;align-items:center;">
+              <div style="font-family:'JetBrains Mono',monospace;font-weight:700;font-size:13px;letter-spacing:0.02em;">{{ r.plate }}</div>
+              <div><span style="font-size:11px;font-weight:600;color:{{ r.holderFg }};background:{{ r.holderBg }};padding:3px 8px;border-radius:6px;">{{ r.holderLabel }}</span></div>
+              <div style="font-size:12.5px;color:#3A3E45;font-weight:500;">{{ r.tenant }}</div>
+              <div style="font-size:12px;color:{{ r.expiryFg }};font-weight:600;">{{ r.expiryText }}</div>
+              <div style="display:flex;justify-content:flex-end;"><span style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;color:{{ r.pillFg }};background:{{ r.pillBg }};padding:4px 9px;border-radius:20px;"><span style="width:6px;height:6px;border-radius:50%;background:{{ r.dot }};"></span>{{ r.statusLabel }}</span></div>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+      <!-- violations + operator -->
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <div style="background:#fff;border:1px solid #E6E8EC;border-radius:14px;overflow:hidden;">
+          <div style="padding:14px 16px;border-bottom:1px solid #EEF0F2;display:flex;align-items:center;justify-content:space-between;">
+            <div style="font-size:14px;font-weight:800;">Violations in Progress</div>
+            <span style="font-size:11px;font-weight:700;color:#C0492F;background:#FBE9E5;padding:3px 8px;border-radius:20px;">{{ m.violations }} live</span>
+          </div>
+          <sc-if value="{{ hasViolations }}" hint-placeholder-val="{{ true }}">
+          <sc-for list="{{ violationRows }}" as="v" hint-placeholder-count="2">
+            <div style="padding:13px 16px;border-bottom:1px solid #F2F3F5;">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+                <div style="font-family:'JetBrains Mono',monospace;font-weight:700;font-size:14px;">{{ v.plate }}</div>
+                <span style="font-size:11px;font-weight:700;color:{{ v.timerColor }};">{{ v.timerLabel }}</span>
+              </div>
+              <div style="font-size:11.5px;color:#8A9099;margin-bottom:9px;">{{ v.make }} · {{ v.bay }}</div>
+              <button onClick="{{ v.onReview }}" style="width:100%;background:{{ v.btnBg }};color:{{ v.btnFg }};border:1px solid {{ v.btnBorder }};cursor:pointer;font-family:inherit;font-size:12px;font-weight:700;padding:8px;border-radius:8px;">{{ v.btnLabel }}</button>
+            </div>
+          </sc-for>
+          </sc-if>
+          <sc-if value="{{ noViolations }}" hint-placeholder-val="{{ true }}">
+          <div style="padding:26px 16px;text-align:center;">
+            <div style="font-size:12.5px;color:#9AA0A8;font-weight:500;">No active violations.<br/>Clear lot.</div>
+          </div>
+          </sc-if>
+        </div>
+        <div style="background:#16181D;border-radius:14px;padding:16px;color:#fff;">
+          <div style="font-size:11px;font-weight:600;color:#8A9099;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:9px;">Accredited Tow Operator</div>
+          <div style="font-size:15px;font-weight:800;margin-bottom:2px;">{{ towOp }}</div>
+          <div style="font-size:11.5px;color:#9AA0A8;margin-bottom:13px;font-family:'JetBrains Mono',monospace;">TMR Accreditation · TT-04417</div>
+          <div style="border-top:1px solid #2C2F36;padding-top:11px;display:flex;flex-direction:column;gap:7px;">
+            <div style="display:flex;justify-content:space-between;font-size:11.5px;"><span style="color:#9AA0A8;">Private property tow (cap)</span><span style="font-family:'JetBrains Mono',monospace;font-weight:600;">$299.90</span></div>
+            <div style="display:flex;justify-content:space-between;font-size:11.5px;"><span style="color:#9AA0A8;">On-site release (cap)</span><span style="font-family:'JetBrains Mono',monospace;font-weight:600;">$179.95</span></div>
+            <div style="display:flex;justify-content:space-between;font-size:11.5px;"><span style="color:#9AA0A8;">Storage / day (cap)</span><span style="font-family:'JetBrains Mono',monospace;font-weight:600;">$30.00</span></div>
+          </div>
+          <div style="margin-top:11px;font-size:10.5px;color:#6E727A;line-height:1.45;">Fees collected off-platform at operator terminals. Allocated never issues fines or processes motorist payments.</div>
+        </div>
+      </div>
+    </div>
+    </sc-if>
+
+    <!-- ===== LIVE OPS VARIANT ===== -->
+    <sc-if value="{{ dashOps }}" hint-placeholder-val="{{ true }}">
+    <div style="display:grid;grid-template-columns:1fr 320px;gap:16px;align-items:start;">
+      <div>
+        <div style="font-size:12.5px;font-weight:700;color:#8A9099;margin-bottom:11px;text-transform:uppercase;letter-spacing:0.04em;">Live enforcement board</div>
+        <sc-if value="{{ hasViolations }}" hint-placeholder-val="{{ true }}">
+        <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:14px;">
+          <sc-for list="{{ violationRows }}" as="v" hint-placeholder-count="2">
+            <div style="background:#fff;border:1px solid #E6E8EC;border-radius:14px;padding:16px;border-top:3px solid {{ v.timerColor }};">
+              <div style="display:flex;align-items:center;gap:14px;margin-bottom:13px;">
+                <div style="width:62px;height:62px;border-radius:50%;background:conic-gradient({{ v.timerColor }} {{ v.ringDeg }}, #EEF0F2 0);display:flex;align-items:center;justify-content:center;flex:none;">
+                  <div style="width:48px;height:48px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+                    <span style="font-family:'JetBrains Mono',monospace;font-weight:700;font-size:12.5px;color:{{ v.timerColor }};line-height:1;">{{ v.ringText }}</span>
+                    <span style="font-size:8px;color:#9AA0A8;font-weight:600;text-transform:uppercase;letter-spacing:0.04em;">{{ v.ringSub }}</span>
+                  </div>
+                </div>
+                <div style="flex:1;min-width:0;">
+                  <div style="font-family:'JetBrains Mono',monospace;font-weight:700;font-size:16px;">{{ v.plate }}</div>
+                  <div style="font-size:11.5px;color:#8A9099;margin-top:2px;">{{ v.bay }}</div>
+                  <span style="display:inline-block;margin-top:6px;font-size:10.5px;font-weight:700;color:{{ v.statusFg }};background:{{ v.statusBg }};padding:3px 8px;border-radius:6px;">{{ v.statusLabel }}</span>
+                </div>
+              </div>
+              <div style="font-size:11.5px;color:#6E727A;margin-bottom:11px;">{{ v.make }}</div>
+              <button onClick="{{ v.onReview }}" style="width:100%;background:{{ v.btnBg }};color:{{ v.btnFg }};border:1px solid {{ v.btnBorder }};cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:700;padding:9px;border-radius:9px;">{{ v.btnLabel }}</button>
+            </div>
+          </sc-for>
+        </div>
+        </sc-if>
+        <sc-if value="{{ noViolations }}" hint-placeholder-val="{{ true }}">
+        <div style="background:#fff;border:1px dashed #D6D9DE;border-radius:14px;padding:44px;text-align:center;color:#9AA0A8;font-size:13px;font-weight:500;">No active violations — the lot is clear.</div>
+        </sc-if>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div style="background:#fff;border:1px solid #E6E8EC;border-radius:14px;padding:16px;">
+          <div style="font-size:12.5px;font-weight:800;margin-bottom:11px;">Whitelist health</div>
+          <div style="display:flex;flex-direction:column;gap:9px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:12px;color:#3A3E45;display:flex;align-items:center;gap:7px;"><span style="width:7px;height:7px;border-radius:50%;background:#1E9E6A;"></span>Active</span><span style="font-family:'JetBrains Mono',monospace;font-weight:700;font-size:13px;">{{ wlActive }}</span></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:12px;color:#3A3E45;display:flex;align-items:center;gap:7px;"><span style="width:7px;height:7px;border-radius:50%;background:#D98A1F;"></span>Expiring &lt; 10 min</span><span style="font-family:'JetBrains Mono',monospace;font-weight:700;font-size:13px;">{{ wlExpiring }}</span></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:12px;color:#3A3E45;display:flex;align-items:center;gap:7px;"><span style="width:7px;height:7px;border-radius:50%;background:#D84A3A;"></span>Expired</span><span style="font-family:'JetBrains Mono',monospace;font-weight:700;font-size:13px;">{{ wlExpired }}</span></div>
+          </div>
+        </div>
+        <div style="background:#16181D;border-radius:14px;padding:16px;color:#fff;">
+          <div style="font-size:11px;font-weight:600;color:#8A9099;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:9px;">Tow Operator</div>
+          <div style="font-size:15px;font-weight:800;">{{ towOp }}</div>
+          <div style="font-size:11.5px;color:#9AA0A8;margin:2px 0 12px;font-family:'JetBrains Mono',monospace;">TT-04417 · 8 min ETA avg</div>
+          <div style="border-top:1px solid #2C2F36;padding-top:11px;display:flex;flex-direction:column;gap:6px;">
+            <div style="display:flex;justify-content:space-between;font-size:11px;"><span style="color:#9AA0A8;">Tow cap</span><span style="font-family:'JetBrains Mono',monospace;">$299.90</span></div>
+            <div style="display:flex;justify-content:space-between;font-size:11px;"><span style="color:#9AA0A8;">Release cap</span><span style="font-family:'JetBrains Mono',monospace;">$179.95</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    </sc-if>
+
+  </div>
+  </sc-if>
+
+  <!-- ============ FIELD CAPTURE (mobile) ============ -->
+  <sc-if value="{{ isCapture }}" hint-placeholder-val="{{ true }}">
+  <div style="background:radial-gradient(circle at 50% 0%,#EEF0F3,#E4E6EA);min-height:calc(100vh - 96px);display:flex;align-items:flex-start;justify-content:center;padding:34px 20px 50px;gap:40px;flex-wrap:wrap;">
+    <!-- phone -->
+    <div style="width:372px;height:760px;background:#0C0D10;border-radius:46px;padding:11px;box-shadow:0 30px 70px -20px rgba(20,22,28,.5);flex:none;">
+      <div style="width:100%;height:100%;background:#0E0F13;border-radius:36px;overflow:hidden;position:relative;display:flex;flex-direction:column;">
+        <!-- status bar -->
+        <div style="height:38px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;color:#fff;flex:none;z-index:3;">
+          <span style="font-size:12.5px;font-weight:700;font-family:'JetBrains Mono',monospace;">9:51</span>
+          <div style="display:flex;gap:5px;align-items:center;"><span style="font-size:10px;">Allocated Field</span></div>
+        </div>
+
+        <!-- VIEWFINDER -->
+        <sc-if value="{{ capViewfinder }}" hint-placeholder-val="{{ true }}">
+        <div style="flex:1;position:relative;background:linear-gradient(160deg,#2A2D34,#16181C);display:flex;flex-direction:column;">
+          <div style="position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);background-size:30px 30px;"></div>
+          <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;padding:0 28px;">
+            <div style="font-size:12px;color:#A7ACB4;font-weight:600;margin-bottom:18px;text-align:center;">Align the number plate within the frame</div>
+            <div style="width:240px;height:104px;border-radius:12px;position:relative;background:rgba(255,255,255,.02);">
+              <div style="position:absolute;left:-2px;top:-2px;width:26px;height:26px;border-top:3px solid #5B4BDB;border-left:3px solid #5B4BDB;border-radius:11px 0 0 0;"></div>
+              <div style="position:absolute;right:-2px;top:-2px;width:26px;height:26px;border-top:3px solid #5B4BDB;border-right:3px solid #5B4BDB;border-radius:0 11px 0 0;"></div>
+              <div style="position:absolute;left:-2px;bottom:-2px;width:26px;height:26px;border-bottom:3px solid #5B4BDB;border-left:3px solid #5B4BDB;border-radius:0 0 0 11px;"></div>
+              <div style="position:absolute;right:-2px;bottom:-2px;width:26px;height:26px;border-bottom:3px solid #5B4BDB;border-right:3px solid #5B4BDB;border-radius:0 0 11px 0;"></div>
+              <div style="position:absolute;left:8px;right:8px;top:50%;height:2px;background:linear-gradient(90deg,transparent,#5B4BDB,transparent);animation:alc-scan 1.8s ease-in-out infinite alternate;"></div>
+            </div>
+            <div style="margin-top:30px;display:flex;align-items:center;gap:7px;background:rgba(255,255,255,.07);padding:7px 13px;border-radius:20px;">
+              <svg width="13" height="13" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5.6" stroke="#3FBF7F" stroke-width="1.3"/><circle cx="7" cy="7" r="1.6" fill="#3FBF7F"/></svg>
+              <span style="font-size:11px;color:#C9CDD3;font-weight:600;">Within property geofence · 12 m</span>
+            </div>
+          </div>
+          <!-- shutter zone -->
+          <div style="flex:none;padding:18px 24px 26px;background:linear-gradient(180deg,transparent,rgba(0,0,0,.35));display:flex;flex-direction:column;align-items:center;gap:14px;">
+            <button onClick="{{ captureScan }}" style="width:74px;height:74px;border-radius:50%;border:4px solid rgba(255,255,255,.85);background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;">
+              <div style="width:56px;height:56px;border-radius:50%;background:#5B4BDB;display:flex;align-items:center;justify-content:center;">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M4 8.5 5.6 6h12.8L20 8.5V18a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18V8.5Z" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.4" stroke="#fff" stroke-width="1.7"/></svg>
+              </div>
+            </button>
+            <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+              <button onClick="{{ captureScanClear }}" style="background:none;border:none;cursor:pointer;color:#8A9099;font-family:inherit;font-size:11.5px;font-weight:600;text-decoration:underline;text-underline-offset:2px;">Demo: scan a registered vehicle</button>
+              <button onClick="{{ captureLowConf }}" style="background:none;border:none;cursor:pointer;color:#8A9099;font-family:inherit;font-size:11.5px;font-weight:600;text-decoration:underline;text-underline-offset:2px;">Demo: low-confidence read</button>
+            </div>
+          </div>
+        </div>
+        </sc-if>
+
+        <!-- SCANNING -->
+        <sc-if value="{{ capScanning }}" hint-placeholder-val="{{ true }}">
+        <div style="flex:1;background:#16181C;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;">
+          <div style="width:54px;height:54px;border:4px solid #2C2F36;border-top-color:#5B4BDB;border-radius:50%;animation:alc-spin .8s linear infinite;"></div>
+          <div style="text-align:center;">
+            <div style="font-size:15px;font-weight:700;color:#fff;">Reading plate…</div>
+            <div style="font-size:11.5px;color:#8A9099;margin-top:3px;font-family:'JetBrains Mono',monospace;">OCR · AU alpha-numeric model</div>
+          </div>
+        </div>
+        </sc-if>
+
+        <!-- CONFIRM (low confidence) -->
+        <sc-if value="{{ capConfirm }}" hint-placeholder-val="{{ true }}">
+        <div style="flex:1;background:#16181C;display:flex;flex-direction:column;padding:22px 24px 24px;animation:alc-rise .35s ease;">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px;">
+            <span style="font-size:11px;font-weight:700;color:#D98A1F;background:rgba(217,138,31,.16);padding:4px 9px;border-radius:6px;text-transform:uppercase;letter-spacing:0.04em;">Low OCR confidence</span>
+          </div>
+          <div style="aspect-ratio:16/7;border-radius:12px;background:repeating-linear-gradient(135deg,#23262C,#23262C 11px,#272A31 11px,#272A31 22px);position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;margin-bottom:18px;">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" opacity="0.5"><path d="M4 8.5 5.6 6h12.8L20 8.5V18a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18V8.5Z" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.4" stroke="#fff" stroke-width="1.5"/></svg>
+            <div style="position:absolute;top:8px;left:8px;background:rgba(0,0,0,.5);color:#fff;font-size:9.5px;font-weight:600;font-family:'JetBrains Mono',monospace;padding:3px 7px;border-radius:5px;">Captured frame</div>
+          </div>
+          <div style="font-size:12.5px;color:#A7ACB4;line-height:1.5;margin-bottom:16px;">The plate couldn't be read with certainty. Check the photo and correct the characters before continuing — no log is created from an unverified read.</div>
+          <label style="font-size:11px;font-weight:700;color:#8A9099;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px;display:block;">Detected plate · {{ capConfPct }}% confidence</label>
+          <input value="{{ capEditPlate }}" onInput="{{ setCapEdit }}" style="width:100%;font-family:'JetBrains Mono',monospace;font-size:26px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;text-align:center;padding:14px;border:1.5px solid #33363D;border-radius:12px;outline:none;background:#1C1E24;color:#fff;margin-bottom:10px;" style-focus="border-color:#5B4BDB;" />
+          <div style="height:6px;border-radius:6px;background:#26282E;overflow:hidden;margin-bottom:auto;"><div style="height:100%;width:{{ capConfPct }}%;background:#D98A1F;border-radius:6px;"></div></div>
+          <div style="display:flex;gap:10px;margin-top:18px;">
+            <button onClick="{{ captureReset }}" style="flex:none;background:#26282E;color:#9AA0A8;border:1px solid #33363D;cursor:pointer;font-family:inherit;font-size:13px;font-weight:700;padding:14px 20px;border-radius:12px;">Rescan</button>
+            <button onClick="{{ confirmPlate }}" style="flex:1;background:#5B4BDB;color:#fff;border:none;cursor:pointer;font-family:inherit;font-size:13.5px;font-weight:700;padding:14px;border-radius:12px;">Confirm plate &amp; continue</button>
+          </div>
+        </div>
+        </sc-if>
+
+        <!-- CLEAR (whitelisted) -->
+        <sc-if value="{{ capClear }}" hint-placeholder-val="{{ true }}">
+        <div style="flex:1;background:linear-gradient(170deg,#10331F,#0E0F13);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 30px;text-align:center;animation:alc-rise .35s ease;">
+          <div style="width:84px;height:84px;border-radius:50%;background:rgba(63,191,127,.14);display:flex;align-items:center;justify-content:center;margin-bottom:20px;">
+            <div style="width:60px;height:60px;border-radius:50%;background:#3FBF7F;display:flex;align-items:center;justify-content:center;"><svg width="30" height="30" viewBox="0 0 30 30" fill="none"><path d="M8 15.5 13 20.5 22.5 10.5" stroke="#0E2D1B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>
+          <div style="font-size:13px;font-weight:700;color:#3FBF7F;letter-spacing:0.04em;text-transform:uppercase;">Whitelisted · Clear</div>
+          <div style="font-family:'JetBrains Mono',monospace;font-size:32px;font-weight:700;color:#fff;margin:10px 0 4px;">{{ capPlate }}</div>
+          <div style="font-size:12.5px;color:#9AA0A8;">Active registration found · {{ capConfPct }}% OCR confidence</div>
+          <div style="font-size:12px;color:#7C8088;margin-top:6px;">No further action required.</div>
+          <button onClick="{{ captureReset }}" style="margin-top:30px;background:#fff;color:#16181D;border:none;cursor:pointer;font-family:inherit;font-size:13.5px;font-weight:700;padding:13px 30px;border-radius:12px;">Scan next vehicle</button>
+        </div>
+        </sc-if>
+
+        <!-- GRACE -->
+        <sc-if value="{{ capGrace }}" hint-placeholder-val="{{ true }}">
+        <div style="flex:1;background:#16181C;display:flex;flex-direction:column;padding:22px 24px 24px;animation:alc-rise .35s ease;">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:18px;">
+            <span style="font-size:11px;font-weight:700;color:#D98A1F;background:rgba(217,138,31,.16);padding:4px 9px;border-radius:6px;text-transform:uppercase;letter-spacing:0.04em;">Unregistered · logged</span>
+          </div>
+          <div style="font-family:'JetBrains Mono',monospace;font-size:30px;font-weight:700;color:#fff;letter-spacing:0.03em;">{{ capPlate }}</div>
+          <div style="font-size:12px;color:#8A9099;margin-top:4px;">{{ capConfPct }}% OCR confidence · {{ capBay }}</div>
+
+          <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+            <div style="width:168px;height:168px;border-radius:50%;background:conic-gradient(#D98A1F {{ graceDeg }}, #26282E 0);display:flex;align-items:center;justify-content:center;">
+              <div style="width:140px;height:140px;border-radius:50%;background:#16181C;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+                <span style="font-size:10.5px;color:#8A9099;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;">{{ graceState }}</span>
+                <span style="font-family:'JetBrains Mono',monospace;font-size:38px;font-weight:700;color:{{ graceClockColor }};line-height:1.1;">{{ graceTimer }}</span>
+                <span style="font-size:10.5px;color:#6E727A;">15 min loading-dock grace</span>
+              </div>
+            </div>
+          </div>
+
+          <div style="background:#1C1E24;border-radius:12px;padding:12px 14px;margin-bottom:14px;display:flex;gap:10px;align-items:flex-start;">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" style="margin-top:1px;flex:none;"><circle cx="8" cy="8" r="6.6" stroke="#5B4BDB" stroke-width="1.3"/><path d="M8 5.2v3.4M8 10.8h.01" stroke="#5B4BDB" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <div style="font-size:11.5px;color:#A7ACB4;line-height:1.5;">A statutory grace period must elapse before any enforcement step. The vehicle is monitored — no action is taken automatically.</div>
+          </div>
+
+          <sc-if value="{{ graceRunning }}" hint-placeholder-val="{{ true }}">
+          <button onClick="{{ skipGrace }}" style="background:#26282E;color:#9AA0A8;border:1px solid #33363D;cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:700;padding:13px;border-radius:12px;">Fast-forward grace (demo)</button>
+          </sc-if>
+          <sc-if value="{{ graceEnded }}" hint-placeholder-val="{{ true }}">
+          <button onClick="{{ captureVerify }}" style="background:#5B4BDB;color:#fff;border:none;cursor:pointer;font-family:inherit;font-size:13.5px;font-weight:700;padding:14px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:8px;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M4 8.5 5.6 6h12.8L20 8.5V18a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18V8.5Z" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.4" stroke="#fff" stroke-width="1.7"/></svg>Capture verification photo</button>
+          </sc-if>
+        </div>
+        </sc-if>
+
+        <!-- SUBMITTED -->
+        <sc-if value="{{ capSubmitted }}" hint-placeholder-val="{{ true }}">
+        <div style="flex:1;background:linear-gradient(170deg,#1C1B33,#0E0F13);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 30px;text-align:center;animation:alc-rise .35s ease;">
+          <div style="width:80px;height:80px;border-radius:50%;background:rgba(91,75,219,.18);display:flex;align-items:center;justify-content:center;margin-bottom:20px;">
+            <div style="width:56px;height:56px;border-radius:50%;background:#5B4BDB;display:flex;align-items:center;justify-content:center;"><svg width="26" height="26" viewBox="0 0 26 26" fill="none"><path d="M5 8.5 7 6h12l2 2.5V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 5 19V8.5Z" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/><circle cx="13" cy="13" r="3.4" stroke="#fff" stroke-width="1.8"/></svg></div>
+          </div>
+          <div style="font-size:13px;font-weight:700;color:#A99BF0;text-transform:uppercase;letter-spacing:0.04em;">Compliance package compiled</div>
+          <div style="font-family:'JetBrains Mono',monospace;font-size:26px;font-weight:700;color:#fff;margin:10px 0;">{{ capPlate }}</div>
+          <div style="font-size:12.5px;color:#9AA0A8;line-height:1.5;max-width:240px;">Initial + verification photos, geo-metadata and a Form F5209 consent draft were sent to an Authorised Occupier for human review.</div>
+          <div style="background:rgba(255,255,255,.06);border-radius:10px;padding:9px 14px;margin-top:18px;font-size:11.5px;color:#C9CDD3;font-weight:600;">Status: Pending approval · no tow dispatched</div>
+          <div style="display:flex;gap:10px;margin-top:26px;">
+            <button onClick="{{ captureReset }}" style="background:rgba(255,255,255,.1);color:#fff;border:none;cursor:pointer;font-family:inherit;font-size:13px;font-weight:700;padding:12px 20px;border-radius:11px;">Scan next</button>
+            <button onClick="{{ viewInApprovals }}" style="background:#fff;color:#16181D;border:none;cursor:pointer;font-family:inherit;font-size:13px;font-weight:700;padding:12px 20px;border-radius:11px;">Open in Approvals →</button>
+          </div>
+        </div>
+        </sc-if>
+
+      </div>
+    </div>
+
+    <!-- side explainer -->
+    <div style="width:300px;flex:none;padding-top:8px;">
+      <div style="font-size:11px;font-weight:700;color:#9AA0A8;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:12px;">Field capture workflow</div>
+      <sc-for list="{{ captureSteps }}" as="s" hint-placeholder-count="5">
+        <div style="display:flex;gap:12px;margin-bottom:16px;">
+          <div style="width:26px;height:26px;border-radius:8px;background:{{ s.bg }};color:{{ s.fg }};display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex:none;font-family:'JetBrains Mono',monospace;">{{ s.n }}</div>
+          <div>
+            <div style="font-size:13px;font-weight:700;color:{{ s.titleColor }};">{{ s.title }}</div>
+            <div style="font-size:11.5px;color:#8A9099;margin-top:1px;line-height:1.45;">{{ s.desc }}</div>
+          </div>
+        </div>
+      </sc-for>
+      <div style="background:#fff;border:1px solid #E6E8EC;border-radius:12px;padding:13px 14px;margin-top:6px;">
+        <div style="font-size:11.5px;font-weight:700;color:#16181D;margin-bottom:5px;display:flex;align-items:center;gap:6px;"><svg width="13" height="13" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5.6" stroke="#5B4BDB" stroke-width="1.3"/><path d="M5 7.2 6.6 8.8 9.2 5.6" stroke="#5B4BDB" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Geofenced logging</div>
+        <div style="font-size:11px;color:#8A9099;line-height:1.5;">Capture is rejected if the device is &gt; 50 m outside the registered property boundary, preventing fraudulent logs.</div>
+      </div>
+    </div>
+  </div>
+  </sc-if>
+
+  <!-- ============ APPROVALS ============ -->
+  <sc-if value="{{ isApprovals }}" hint-placeholder-val="{{ true }}">
+  <div style="max-width:1200px;margin:0 auto;padding:24px 22px 60px;">
+    <div style="margin-bottom:18px;">
+      <div style="font-size:21px;font-weight:800;letter-spacing:-0.02em;">Human-in-the-Loop Approval</div>
+      <div style="font-size:13px;color:#7C8088;margin-top:1px;">Authorised Occupiers only · every dispatch requires an authenticated signature</div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:288px 1fr;gap:18px;align-items:start;">
+      <!-- queue -->
+      <div style="background:#fff;border:1px solid #E6E8EC;border-radius:14px;overflow:hidden;">
+        <div style="padding:13px 15px;border-bottom:1px solid #EEF0F2;font-size:13px;font-weight:800;">Approval queue</div>
+        <sc-if value="{{ hasQueue }}" hint-placeholder-val="{{ true }}">
+        <sc-for list="{{ queueRows }}" as="q" hint-placeholder-count="2">
+          <button onClick="{{ q.onSelect }}" style="width:100%;text-align:left;border:none;border-bottom:1px solid #F2F3F5;cursor:pointer;font-family:inherit;background:{{ q.rowBg }};padding:13px 15px;border-left:3px solid {{ q.accent }};">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:3px;">
+              <span style="font-family:'JetBrains Mono',monospace;font-weight:700;font-size:14px;">{{ q.plate }}</span>
+              <span style="font-size:10px;font-weight:700;color:{{ q.badgeFg }};background:{{ q.badgeBg }};padding:3px 7px;border-radius:5px;">{{ q.badge }}</span>
+            </div>
+            <div style="font-size:11.5px;color:#8A9099;">{{ q.bay }}</div>
+          </button>
+        </sc-for>
+        </sc-if>
+        <sc-if value="{{ noQueue }}" hint-placeholder-val="{{ true }}">
+        <div style="padding:30px 16px;text-align:center;font-size:12.5px;color:#9AA0A8;">No pending approvals.</div>
+        </sc-if>
+      </div>
+
+      <!-- package -->
+      <sc-if value="{{ hasAppr }}" hint-placeholder-val="{{ true }}">
+      <div style="background:#fff;border:1px solid #E6E8EC;border-radius:14px;overflow:hidden;">
+        <div style="padding:16px 20px;border-bottom:1px solid #EEF0F2;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+          <div>
+            <div style="font-size:11px;font-weight:700;color:#8A9099;text-transform:uppercase;letter-spacing:0.05em;">Compliance package · QLD Form F5209</div>
+            <div style="display:flex;align-items:center;gap:12px;margin-top:5px;"><span style="font-family:'JetBrains Mono',monospace;font-weight:700;font-size:22px;">{{ appr.plate }}</span><span style="font-size:12px;color:#8A9099;">{{ appr.make }}</span></div>
+          </div>
+          <span style="font-size:11.5px;font-weight:700;color:{{ appr.statusFg }};background:{{ appr.statusBg }};padding:6px 12px;border-radius:20px;">{{ appr.statusLabel }}</span>
+        </div>
+
+        <div style="padding:18px 20px;">
+          <!-- evidence -->
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">
+            <div>
+              <div style="aspect-ratio:4/3;border-radius:11px;background:repeating-linear-gradient(135deg,#23262C,#23262C 11px,#272A31 11px,#272A31 22px);position:relative;overflow:hidden;display:flex;align-items:flex-end;">
+                <div style="position:absolute;top:9px;left:9px;background:rgba(0,0,0,.5);color:#fff;font-size:9.5px;font-weight:600;font-family:'JetBrains Mono',monospace;padding:3px 7px;border-radius:5px;">{{ appr.detectedText }}</div>
+                <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" opacity="0.5"><path d="M4 8.5 5.6 6h12.8L20 8.5V18a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18V8.5Z" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.4" stroke="#fff" stroke-width="1.5"/></svg></div>
+                <div style="width:100%;background:linear-gradient(transparent,rgba(0,0,0,.55));padding:9px;color:#fff;font-size:10.5px;font-weight:600;z-index:1;">Initial log photo</div>
+              </div>
+            </div>
+            <div>
+              <div style="aspect-ratio:4/3;border-radius:11px;background:repeating-linear-gradient(135deg,#23262C,#23262C 11px,#272A31 11px,#272A31 22px);position:relative;overflow:hidden;display:flex;align-items:flex-end;">
+                <div style="position:absolute;top:9px;left:9px;background:rgba(91,75,219,.85);color:#fff;font-size:9.5px;font-weight:600;font-family:'JetBrains Mono',monospace;padding:3px 7px;border-radius:5px;">{{ appr.verifyText }}</div>
+                <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" opacity="0.5"><path d="M4 8.5 5.6 6h12.8L20 8.5V18a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18V8.5Z" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.4" stroke="#fff" stroke-width="1.5"/></svg></div>
+                <div style="width:100%;background:linear-gradient(transparent,rgba(0,0,0,.55));padding:9px;color:#fff;font-size:10.5px;font-weight:600;z-index:1;">Post-grace verification</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- data + map -->
+          <div style="display:grid;grid-template-columns:1fr 220px;gap:14px;margin-bottom:18px;">
+            <div style="border:1px solid #EEF0F2;border-radius:11px;overflow:hidden;">
+              <sc-for list="{{ apprFields }}" as="f" hint-placeholder-count="6">
+                <div style="display:flex;justify-content:space-between;padding:10px 13px;border-bottom:1px solid #F4F5F6;gap:14px;">
+                  <span style="font-size:12px;color:#8A9099;font-weight:500;">{{ f.k }}</span>
+                  <span style="font-size:12px;color:#16181D;font-weight:600;text-align:right;font-family:{{ f.font }};">{{ f.v }}</span>
+                </div>
+              </sc-for>
+            </div>
+            <div style="border:1px solid #EEF0F2;border-radius:11px;overflow:hidden;position:relative;background:#EBF0EC;min-height:150px;">
+              <div style="position:absolute;inset:0;background-image:linear-gradient(rgba(120,150,130,.18) 1px,transparent 1px),linear-gradient(90deg,rgba(120,150,130,.18) 1px,transparent 1px);background-size:22px 22px;"></div>
+              <div style="position:absolute;left:18%;top:30%;right:24%;bottom:34%;border:1.5px dashed #5B4BDB;border-radius:8px;background:rgba(91,75,219,.07);"></div>
+              <div style="position:absolute;left:46%;top:48%;width:14px;height:14px;border-radius:50% 50% 50% 0;background:#D84A3A;transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 2px 5px rgba(0,0,0,.2);"></div>
+              <div style="position:absolute;left:8px;bottom:8px;right:8px;background:rgba(255,255,255,.92);border-radius:7px;padding:6px 8px;font-family:'JetBrains Mono',monospace;font-size:9.5px;font-weight:600;color:#3A3E45;">{{ appr.lat }}, {{ appr.lng }}<br/><span style="color:#1E7A4D;">✓ inside boundary radius</span></div>
+            </div>
+          </div>
+
+          <!-- signature OR result -->
+          <sc-if value="{{ apprNeedsSig }}" hint-placeholder-val="{{ true }}">
+          <div style="border:1px solid #EEF0F2;border-radius:12px;padding:16px;background:#FAFAFB;">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+              <div style="font-size:13px;font-weight:800;">Authorising signature</div>
+              <button onClick="{{ clearSig }}" style="background:none;border:none;cursor:pointer;color:#8A9099;font-family:inherit;font-size:11.5px;font-weight:600;text-decoration:underline;text-underline-offset:2px;">Clear</button>
+            </div>
+            <div style="position:relative;background:#fff;border:1.5px solid #DADDE2;border-radius:10px;overflow:hidden;">
+              <canvas ref="{{ attachSig }}" width="900" height="200" style="width:100%;height:170px;display:block;cursor:crosshair;"></canvas>
+              <sc-if value="{{ sigEmpty }}" hint-placeholder-val="{{ true }}"><div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;color:#C2C6CC;font-size:13px;font-weight:500;">Sign here with finger or stylus</div></sc-if>
+              <div style="position:absolute;left:18px;right:18px;bottom:34px;border-bottom:1px dashed #DADDE2;pointer-events:none;"></div>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-top:14px;gap:14px;flex-wrap:wrap;">
+              <div style="font-size:11px;color:#8A9099;max-width:340px;line-height:1.5;">By signing, <strong style="color:#16181D;">Michael Staal (Property Manager)</strong> authorises {{ towOp }} to tow this vehicle under the Tow Truck Act 2023. No fine is issued; no payment is taken on-platform.</div>
+              <button onClick="{{ authorize }}" style="background:{{ authBg }};color:{{ authFg }};border:none;cursor:{{ authCursor }};font-family:inherit;font-size:13.5px;font-weight:700;padding:13px 22px;border-radius:11px;flex:none;display:flex;align-items:center;gap:8px;"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 11.5 5 9c1.2-1 2-1.8 2.6-3.2L8.5 4 11 6l-1.8.8C7.8 7.4 7 8.2 6 9.4L3.5 12.5 2 11.5Z" stroke="{{ authFg }}" stroke-width="1.3" stroke-linejoin="round"/></svg>{{ authLabel }}</button>
+            </div>
+            <sc-if value="{{ signageBlocked }}" hint-placeholder-val="{{ true }}">
+            <div style="margin-top:11px;background:#FBF4E5;border:1px solid #EFD9A8;border-radius:8px;padding:8px 11px;font-size:11px;font-weight:600;color:#9A6212;">⚠ Dispatch locked: verify TMR signage on the Dashboard before any tow can be authorised.</div>
+            </sc-if>
+          </div>
+          </sc-if>
+
+          <!-- DISPATCHED result -->
+          <sc-if value="{{ apprDispatched }}" hint-placeholder-val="{{ true }}">
+          <div style="border:1px solid #CFE8DB;border-radius:12px;overflow:hidden;">
+            <div style="background:#EAF6EF;padding:13px 16px;display:flex;align-items:center;gap:10px;">
+              <div style="width:30px;height:30px;border-radius:50%;background:#1E9E6A;display:flex;align-items:center;justify-content:center;flex:none;"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 8.4 6.6 11 12 5" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+              <div><div style="font-size:13.5px;font-weight:800;color:#1E7A4D;">Dispatch authorised &amp; webhook sent</div><div style="font-size:11.5px;color:#5C8C72;">Signed by Michael Staal · {{ towOp }} notified</div></div>
+            </div>
+            <div style="padding:14px 16px;background:#16181D;">
+              <div style="font-size:10.5px;font-weight:700;color:#6E727A;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px;">POST → towing partner endpoint</div>
+              <pre style="margin:0;font-family:'JetBrains Mono',monospace;font-size:11px;line-height:1.6;color:#C9CDD3;white-space:pre-wrap;word-break:break-word;">{{ dispatchJson }}</pre>
+            </div>
+          </div>
+          </sc-if>
+        </div>
+      </div>
+      </sc-if>
+      <sc-if value="{{ noAppr }}" hint-placeholder-val="{{ true }}">
+      <div style="background:#fff;border:1px dashed #D6D9DE;border-radius:14px;padding:60px;text-align:center;color:#9AA0A8;font-size:13.5px;font-weight:500;">Select an item from the approval queue.</div>
+      </sc-if>
+    </div>
+  </div>
+  </sc-if>
+
+  <!-- ============ KIOSK ============ -->
+  <sc-if value="{{ isKiosk }}" hint-placeholder-val="{{ true }}">
+  <div style="background:radial-gradient(circle at 50% 0%,#EEF0F3,#E2E4E8);min-height:calc(100vh - 96px);display:flex;align-items:flex-start;justify-content:center;padding:38px 20px 50px;">
+    <div style="width:880px;max-width:100%;background:#0C0D10;border-radius:30px;padding:14px;box-shadow:0 34px 80px -24px rgba(20,22,28,.5);">
+      <div style="background:#fff;border-radius:18px;overflow:hidden;min-height:560px;display:flex;">
+        <!-- left brand panel -->
+        <div style="width:300px;flex:none;background:linear-gradient(165deg,#5B4BDB,#3A2EB0);padding:34px 30px;display:flex;flex-direction:column;color:#fff;">
+          <div style="display:flex;align-items:center;gap:9px;margin-bottom:auto;">
+            <div style="width:30px;height:30px;border-radius:8px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="12" rx="2.5" stroke="#fff" stroke-width="1.6"/><path d="M5.4 11V5h2.4a1.9 1.9 0 0 1 0 3.8H5.4" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <span style="font-weight:800;font-size:17px;">Allocated</span>
+          </div>
+          <div style="font-size:25px;font-weight:800;letter-spacing:-0.02em;line-height:1.2;margin-bottom:12px;">Register your vehicle for visitor parking</div>
+          <div style="font-size:13px;color:rgba(255,255,255,.8);line-height:1.5;">Add your plate to today's whitelist so it won't be flagged. Takes 20 seconds — valid for 2 hours.</div>
+          <div style="margin-top:26px;display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.12);border-radius:12px;padding:12px;">
+            <div style="width:56px;height:56px;border-radius:8px;background:#fff;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(5,1fr);gap:2px;padding:6px;flex:none;">
+              <div style="background:#16181D;grid-column:1/3;grid-row:1/3;border-radius:2px;"></div><div style="background:#16181D;grid-column:4/6;grid-row:1/3;border-radius:2px;"></div><div style="background:#16181D;grid-column:3;grid-row:3;"></div><div style="background:#16181D;grid-column:1;grid-row:5;"></div><div style="background:#16181D;grid-column:3/5;grid-row:4/6;border-radius:2px;"></div><div style="background:#16181D;grid-column:5;grid-row:3;"></div>
+            </div>
+            <div style="font-size:12px;color:rgba(255,255,255,.9);font-weight:600;line-height:1.4;">Or scan the QR code on the bay signage to register from your phone.</div>
+          </div>
+        </div>
+
+        <!-- right form / receipt -->
+        <div style="flex:1;padding:40px 44px;display:flex;flex-direction:column;justify-content:center;">
+          <sc-if value="{{ kioskForm }}" hint-placeholder-val="{{ true }}">
+          <div>
+            <div style="font-size:22px;font-weight:800;letter-spacing:-0.02em;margin-bottom:4px;">Visitor registration</div>
+            <div style="font-size:13.5px;color:#8A9099;margin-bottom:26px;">Milton Business Park · front desk kiosk</div>
+
+            <label style="display:block;font-size:13px;font-weight:700;margin-bottom:8px;">Number plate</label>
+            <input value="{{ kPlate }}" onInput="{{ setKPlate }}" placeholder="e.g. 481 KQP" style="width:100%;font-family:'JetBrains Mono',monospace;font-size:24px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;padding:16px 18px;border:1.5px solid #DADDE2;border-radius:13px;outline:none;margin-bottom:20px;color:#16181D;" style-focus="border-color:#5B4BDB;box-shadow:0 0 0 4px rgba(91,75,219,.12);" />
+
+            <label style="display:block;font-size:13px;font-weight:700;margin-bottom:8px;">Mobile number</label>
+            <input value="{{ kPhone }}" onInput="{{ setKPhone }}" placeholder="04xx xxx xxx" style="width:100%;font-size:16px;padding:14px 16px;border:1.5px solid #DADDE2;border-radius:13px;outline:none;margin-bottom:20px;font-family:inherit;color:#16181D;" style-focus="border-color:#5B4BDB;box-shadow:0 0 0 4px rgba(91,75,219,.12);" />
+
+            <label style="display:block;font-size:13px;font-weight:700;margin-bottom:10px;">Reason for visit</label>
+            <div style="display:flex;gap:9px;flex-wrap:wrap;margin-bottom:30px;">
+              <sc-for list="{{ reasons }}" as="rs" hint-placeholder-count="4">
+                <button onClick="{{ rs.onPick }}" style="cursor:pointer;font-family:inherit;font-size:13.5px;font-weight:700;padding:11px 18px;border-radius:11px;border:1.5px solid {{ rs.border }};background:{{ rs.bg }};color:{{ rs.fg }};">{{ rs.label }}</button>
+              </sc-for>
+            </div>
+
+            <button onClick="{{ kioskSubmit }}" style="width:100%;background:{{ kSubmitBg }};color:#fff;border:none;cursor:{{ kSubmitCursor }};font-family:inherit;font-size:16px;font-weight:700;padding:17px;border-radius:14px;">Register my vehicle →</button>
+            <div style="font-size:11.5px;color:#A2A7AE;text-align:center;margin-top:14px;line-height:1.5;">Your details are used only to manage parking and are auto-deleted. No payment is taken here.</div>
+          </div>
+          </sc-if>
+
+          <sc-if value="{{ kioskReceipt }}" hint-placeholder-val="{{ true }}">
+          <div style="text-align:center;animation:alc-rise .35s ease;">
+            <div style="width:80px;height:80px;border-radius:50%;background:#EAF6EF;display:flex;align-items:center;justify-content:center;margin:0 auto 22px;">
+              <div style="width:56px;height:56px;border-radius:50%;background:#1E9E6A;display:flex;align-items:center;justify-content:center;"><svg width="28" height="28" viewBox="0 0 28 28" fill="none"><path d="M7 14.5 12 19.5 21 9" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            </div>
+            <div style="font-size:23px;font-weight:800;letter-spacing:-0.02em;margin-bottom:6px;">You're registered</div>
+            <div style="font-size:14px;color:#8A9099;margin-bottom:26px;">This vehicle is now on today's whitelist.</div>
+            <div style="display:inline-block;text-align:left;border:1.5px dashed #DADDE2;border-radius:14px;padding:20px 26px;background:#FAFAFB;">
+              <div style="font-size:11px;font-weight:700;color:#9AA0A8;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:5px;">Digital receipt</div>
+              <div style="font-family:'JetBrains Mono',monospace;font-size:30px;font-weight:700;letter-spacing:0.06em;">{{ kLastPlate }}</div>
+              <div style="height:1px;background:#E6E8EC;margin:14px 0;"></div>
+              <div style="display:flex;justify-content:space-between;gap:40px;font-size:13px;margin-bottom:7px;"><span style="color:#8A9099;">Status</span><span style="font-weight:700;color:#1E7A4D;">Whitelisted</span></div>
+              <div style="display:flex;justify-content:space-between;gap:40px;font-size:13px;"><span style="color:#8A9099;">Valid until</span><span style="font-weight:700;font-family:'JetBrains Mono',monospace;">{{ kValidUntil }}</span></div>
+            </div>
+            <div style="margin-top:28px;">
+              <button onClick="{{ kioskReset }}" style="background:#16181D;color:#fff;border:none;cursor:pointer;font-family:inherit;font-size:14px;font-weight:700;padding:14px 34px;border-radius:13px;">Register another vehicle</button>
+            </div>
+          </div>
+          </sc-if>
+        </div>
+      </div>
+    </div>
+  </div>
+  </sc-if>
+
+  <!-- ============ SIGNAGE UPLOAD OVERLAY ============ -->
+  <sc-if value="{{ signageOpen }}" hint-placeholder-val="{{ true }}">
+  <div class="alc-scroll" style="position:fixed;inset:0;z-index:60;background:rgba(16,17,21,.55);display:flex;align-items:flex-start;justify-content:center;padding:46px 20px;overflow-y:auto;">
+    <div style="width:660px;max-width:100%;background:#fff;border-radius:18px;box-shadow:0 40px 90px -20px rgba(0,0,0,.45);overflow:hidden;animation:alc-rise .3s ease;">
+      <div style="padding:20px 24px;border-bottom:1px solid #EEF0F2;display:flex;align-items:flex-start;justify-content:space-between;gap:14px;">
+        <div>
+          <div style="font-size:17px;font-weight:800;letter-spacing:-0.01em;">TMR Signage Asset Library</div>
+          <div style="font-size:12.5px;color:#8A9099;margin-top:2px;">Milton Business Park · proof required to enable dispatch (s.74 Tow Truck Regulation 2024)</div>
+        </div>
+        <button onClick="{{ closeSignage }}" style="background:#F2F3F5;border:none;cursor:pointer;width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex:none;"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3.5 3.5 10.5 10.5M10.5 3.5 3.5 10.5" stroke="#6E727A" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+      </div>
+      <div style="padding:22px 24px;">
+        <div style="font-size:11.5px;font-weight:700;color:#8A9099;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:12px;">Required photographs</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:26px;">
+          <!-- bay-entry slot -->
+          <sc-if value="{{ sigBayEmpty }}" hint-placeholder-val="{{ true }}">
+          <button onClick="{{ uploadBay }}" style="aspect-ratio:4/3;border:1.5px dashed #CBD0D6;border-radius:13px;background:#FAFAFB;cursor:pointer;font-family:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;width:100%;">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M12 16V6m0 0L8.5 9.5M12 6l3.5 3.5" stroke="#5B4BDB" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" stroke="#5B4BDB" stroke-width="1.7" stroke-linecap="round"/></svg>
+            <span style="font-size:13px;font-weight:700;color:#16181D;">Bay-entry signage</span>
+            <span style="font-size:11px;color:#9AA0A8;">Tap to attach photo</span>
+          </button>
+          </sc-if>
+          <sc-if value="{{ sigBay }}" hint-placeholder-val="{{ true }}">
+          <div style="aspect-ratio:4/3;border-radius:13px;overflow:hidden;position:relative;background:repeating-linear-gradient(135deg,#3A4A40,#3A4A40 11px,#415348 11px,#415348 22px);display:flex;align-items:flex-end;">
+            <div style="position:absolute;top:9px;right:9px;width:24px;height:24px;border-radius:50%;background:#1E9E6A;display:flex;align-items:center;justify-content:center;"><svg width="13" height="13" viewBox="0 0 14 14" fill="none"><path d="M3.5 7.2 6 9.5 10.5 4.5" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div style="width:100%;background:linear-gradient(transparent,rgba(0,0,0,.6));padding:10px;display:flex;align-items:center;justify-content:space-between;">
+              <div><div style="color:#fff;font-size:12px;font-weight:700;">Bay-entry signage</div><div style="color:rgba(255,255,255,.7);font-size:10px;font-family:'JetBrains Mono',monospace;">IMG_4821.jpg</div></div>
+              <button onClick="{{ removeBay }}" style="background:rgba(255,255,255,.18);border:none;cursor:pointer;color:#fff;font-family:inherit;font-size:10.5px;font-weight:600;padding:5px 8px;border-radius:6px;">Replace</button>
+            </div>
+          </div>
+          </sc-if>
+          <!-- perimeter slot -->
+          <sc-if value="{{ sigPerimEmpty }}" hint-placeholder-val="{{ true }}">
+          <button onClick="{{ uploadPerim }}" style="aspect-ratio:4/3;border:1.5px dashed #CBD0D6;border-radius:13px;background:#FAFAFB;cursor:pointer;font-family:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;width:100%;">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M12 16V6m0 0L8.5 9.5M12 6l3.5 3.5" stroke="#5B4BDB" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" stroke="#5B4BDB" stroke-width="1.7" stroke-linecap="round"/></svg>
+            <span style="font-size:13px;font-weight:700;color:#16181D;">Perimeter signage</span>
+            <span style="font-size:11px;color:#9AA0A8;">Tap to attach photo</span>
+          </button>
+          </sc-if>
+          <sc-if value="{{ sigPerim }}" hint-placeholder-val="{{ true }}">
+          <div style="aspect-ratio:4/3;border-radius:13px;overflow:hidden;position:relative;background:repeating-linear-gradient(135deg,#3A4A40,#3A4A40 11px,#415348 11px,#415348 22px);display:flex;align-items:flex-end;">
+            <div style="position:absolute;top:9px;right:9px;width:24px;height:24px;border-radius:50%;background:#1E9E6A;display:flex;align-items:center;justify-content:center;"><svg width="13" height="13" viewBox="0 0 14 14" fill="none"><path d="M3.5 7.2 6 9.5 10.5 4.5" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div style="width:100%;background:linear-gradient(transparent,rgba(0,0,0,.6));padding:10px;display:flex;align-items:center;justify-content:space-between;">
+              <div><div style="color:#fff;font-size:12px;font-weight:700;">Perimeter signage</div><div style="color:rgba(255,255,255,.7);font-size:10px;font-family:'JetBrains Mono',monospace;">IMG_4822.jpg</div></div>
+              <button onClick="{{ removePerim }}" style="background:rgba(255,255,255,.18);border:none;cursor:pointer;color:#fff;font-family:inherit;font-size:10.5px;font-weight:600;padding:5px 8px;border-radius:6px;">Replace</button>
+            </div>
+          </div>
+          </sc-if>
+        </div>
+        <div style="font-size:11.5px;font-weight:700;color:#8A9099;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px;">Compliance declaration</div>
+        <div style="display:flex;flex-direction:column;gap:2px;">
+          <sc-for list="{{ sigChecks }}" as="c" hint-placeholder-count="3">
+            <button onClick="{{ c.onToggle }}" style="display:flex;align-items:center;gap:11px;background:none;border:none;cursor:pointer;font-family:inherit;text-align:left;padding:9px 4px;">
+              <span style="width:21px;height:21px;border-radius:6px;border:1.5px solid {{ c.border }};background:{{ c.bg }};display:flex;align-items:center;justify-content:center;flex:none;color:#fff;font-size:12px;font-weight:800;line-height:1;">{{ c.tick }}</span>
+              <span style="font-size:13px;color:#3A3E45;font-weight:500;">{{ c.label }}</span>
+            </button>
+          </sc-for>
+        </div>
+      </div>
+      <div style="padding:16px 24px;border-top:1px solid #EEF0F2;display:flex;align-items:center;justify-content:space-between;gap:14px;background:#FAFAFB;">
+        <div style="font-size:11.5px;color:#8A9099;max-width:300px;line-height:1.45;">{{ sigFootnote }}</div>
+        <div style="display:flex;gap:10px;flex:none;">
+          <button onClick="{{ closeSignage }}" style="background:#fff;border:1px solid #DADDE2;cursor:pointer;font-family:inherit;font-size:13px;font-weight:700;padding:11px 18px;border-radius:10px;color:#3A3E45;">Cancel</button>
+          <button onClick="{{ confirmSignage }}" style="background:{{ confSigBg }};color:#fff;border:none;cursor:{{ confSigCursor }};font-family:inherit;font-size:13px;font-weight:700;padding:11px 18px;border-radius:10px;">Verify &amp; enable dispatch</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  </sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  constructor(props){
+    super(props);
+    const now = Date.now();
+    this.state = {
+      screen: 'dashboard',
+      dashVariant: 'overview',
+      signageVerified: false,
+      now,
+      whitelist: [
+        {id:'w1', plate:'549 TKP', holder:'staff', tenant:'Coronation Legal', expiresAt:null},
+        {id:'w2', plate:'112 NRX', holder:'staff', tenant:'Riverbend Physiotherapy', expiresAt:null},
+        {id:'w3', plate:'883 QFD', holder:'visitor', tenant:'Coronation Legal', expiresAt: now + 47*60000},
+        {id:'w4', plate:'274 LMP', holder:'visitor', tenant:'BlueScope Logistics', expiresAt: now + 7*60000},
+        {id:'w5', plate:'016 WZK', holder:'staff', tenant:'Northshore Dental', expiresAt:null},
+        {id:'w6', plate:'730 BHV', holder:'visitor', tenant:'Riverbend Physiotherapy', expiresAt: now - 5*60000},
+      ],
+      violations: [
+        {id:'v1', plate:'905 XQR', bay:'Loading Zone Bay 2', make:'White Toyota Hilux', color:'White', tenant:'BlueScope Logistics', ocr:0.97, status:'pending_approval', detectedAt: now-22*60000, verifiedAt: now-6*60000, graceEndsAt: now-7*60000, graceMin:15},
+        {id:'v2', plate:'402 JHT', bay:'Visitor Bay 03', make:'Black Hyundai i30', color:'Black', tenant:'Northshore Dental', ocr:0.95, status:'logged', detectedAt: now-7*60000, graceEndsAt: now+8*60000, graceMin:15},
+        {id:'v3', plate:'671 PDW', bay:'Retail Bay 9', make:'Blue Mazda CX-5', color:'Blue', tenant:'Coronation Legal', ocr:0.92, status:'logged', detectedAt: now-12*60000, graceEndsAt: now-90000, graceMin:10},
+        {id:'v4', plate:'318 KMR', bay:'Loading Zone Bay 1', make:'Grey Isuzu D-Max', color:'Grey', tenant:'BlueScope Logistics', ocr:0.98, status:'dispatched', detectedAt: now-70*60000, verifiedAt: now-52*60000, graceEndsAt: now-55*60000, dispatchedAt: now-40*60000, graceMin:15},
+      ],
+      cap: {stage:'viewfinder', plate:null, conf:null, whitelisted:false, vId:null, editPlate:''},
+      signageOpen: false,
+      signage: {bayEntry:false, perimeter:false, c1:false, c2:false, c3:false},
+      selectedApprovalId: 'v1',
+      sigDrawn: false,
+      kiosk: {stage:'form', plate:'', phone:'', reason:'Appointment', lastPlate:'', lastUntil:null},
+      towOp: 'Brisbane Metro Towing',
+    };
+    this.attachSig = this.attachSig.bind(this);
+  }
+
+  componentDidMount(){ this._t = setInterval(()=>this.setState({now:Date.now()}), 1000); }
+  componentWillUnmount(){ clearInterval(this._t); clearTimeout(this._scanT); }
+
+  // ---- helpers ----
+  norm(p){ return (p||'').replace(/[\s-]/g,'').toUpperCase(); }
+  clock(ms){ if(ms<0)ms=0; const s=Math.floor(ms/1000); return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); }
+  fmtDT(ms){ return new Date(ms).toLocaleString('en-AU',{day:'2-digit',month:'short',hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true}); }
+  fmtTime(ms){ return new Date(ms).toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit',hour12:true}); }
+
+  // ---- nav ----
+  go(screen){ this.setState({screen}); }
+
+  // ---- dashboard ----
+  verifySignage(){ this.setState({signageVerified:true}); }
+  review(id){ this.clearSigNode(); this.setState({screen:'approvals', selectedApprovalId:id, sigDrawn:false}); }
+
+  // ---- capture ----
+  runScan(plate, conf){
+    this.setState(s=>({cap:{...s.cap, stage:'scanning'}}));
+    clearTimeout(this._scanT);
+    this._scanT = setTimeout(()=>{
+      if(conf < 0.85){ this.setState(s=>({cap:{...s.cap, stage:'confirm', plate, conf, editPlate:plate}})); }
+      else { this.resolvePlate(plate, conf); }
+    }, 1800);
+  }
+  resolvePlate(plate, conf){
+    const now = Date.now();
+    const norm = this.norm(plate);
+    const wl = this.state.whitelist.find(w=> this.norm(w.plate)===norm && (w.expiresAt===null || w.expiresAt>now));
+    if(wl){ this.setState(s=>({cap:{...s.cap, stage:'clear', plate, conf, whitelisted:true}})); }
+    else {
+      const id = 'v'+now;
+      const v = {id, plate, bay:'Visitor Bay 14', make:'Silver Ford Ranger', color:'Silver', tenant:'Unassigned', ocr:conf, status:'logged', detectedAt:now, graceEndsAt: now+15*60000, graceMin:15};
+      this.setState(s=>({violations:[v, ...s.violations], cap:{...s.cap, stage:'grace', plate, conf, whitelisted:false, vId:id}}));
+    }
+  }
+  setCapEdit(e){ const val=e.target.value; this.setState(s=>({cap:{...s.cap, editPlate:val}})); }
+  confirmPlate(){ const p=this.state.cap.editPlate; if(!p.trim())return; this.resolvePlate(p.toUpperCase(), 0.99); }
+  skipGrace(){ const id=this.state.cap.vId; const now=Date.now(); this.setState(s=>({violations:s.violations.map(v=>v.id===id?{...v, graceEndsAt: now-1000}:v)})); }
+  captureVerify(){ const id=this.state.cap.vId; const now=Date.now(); this.setState(s=>({violations:s.violations.map(v=>v.id===id?{...v, status:'pending_approval', verifiedAt:now}:v), cap:{...s.cap, stage:'submitted'}})); }
+  captureReset(){ this.setState(s=>({cap:{stage:'viewfinder', plate:null, conf:null, whitelisted:false, vId:null, editPlate:''}})); }
+  viewInApprovals(){ const id=this.state.cap.vId; this.clearSigNode(); this.setState({screen:'approvals', selectedApprovalId:id, sigDrawn:false}); }
+
+  // ---- approvals ----
+  selectApproval(id){ this.clearSigNode(); this.setState({selectedApprovalId:id, sigDrawn:false}); }
+  clearSigNode(){ const n=this._sigNode; if(n){ n.getContext('2d').clearRect(0,0,n.width,n.height); } }
+  clearSig(){ this.clearSigNode(); this.setState({sigDrawn:false}); }
+  attachSig(node){
+    if(!node) return; this._sigNode = node;
+    if(node._wired) return; node._wired = true;
+    const ctx = node.getContext('2d');
+    ctx.strokeStyle='#16181D'; ctx.lineWidth=2.6; ctx.lineCap='round'; ctx.lineJoin='round';
+    let drawing=false, last=null;
+    const pos=(e)=>{ const r=node.getBoundingClientRect(); const cx=(e.touches?e.touches[0].clientX:e.clientX)-r.left; const cy=(e.touches?e.touches[0].clientY:e.clientY)-r.top; return {x:cx*(node.width/r.width), y:cy*(node.height/r.height)}; };
+    const down=(e)=>{ drawing=true; last=pos(e); e.preventDefault(); };
+    const move=(e)=>{ if(!drawing)return; const p=pos(e); ctx.beginPath(); ctx.moveTo(last.x,last.y); ctx.lineTo(p.x,p.y); ctx.stroke(); last=p; if(!this.state.sigDrawn) this.setState({sigDrawn:true}); e.preventDefault(); };
+    const up=()=>{ drawing=false; };
+    node.addEventListener('pointerdown',down); node.addEventListener('pointermove',move); window.addEventListener('pointerup',up);
+  }
+  authorize(){
+    const v = this.state.violations.find(x=>x.id===this.state.selectedApprovalId);
+    if(!v || !this.state.sigDrawn || !this.state.signageVerified || v.status==='dispatched') return;
+    this.setState(s=>({violations:s.violations.map(x=>x.id===v.id?{...x, status:'dispatched', dispatchedAt:Date.now()}:x)}));
+  }
+
+  // ---- kiosk ----
+  setKPlate(e){ const val=e.target.value; this.setState(s=>({kiosk:{...s.kiosk, plate:val}})); }
+  setKPhone(e){ const val=e.target.value; this.setState(s=>({kiosk:{...s.kiosk, phone:val}})); }
+  pickReason(r){ this.setState(s=>({kiosk:{...s.kiosk, reason:r}})); }
+  kioskSubmit(){
+    const k=this.state.kiosk; if(!k.plate.trim()) return;
+    const now=Date.now(); const plate=k.plate.toUpperCase(); const until=now+2*3600000;
+    const row={id:'k'+now, plate, holder:'visitor', tenant:'Front Desk Visitor', expiresAt:until};
+    this.setState(s=>({whitelist:[row, ...s.whitelist], kiosk:{...s.kiosk, stage:'receipt', lastPlate:plate, lastUntil:until}}));
+  }
+  kioskReset(){ this.setState(s=>({kiosk:{stage:'form', plate:'', phone:'', reason:'Appointment', lastPlate:s.kiosk.lastPlate, lastUntil:s.kiosk.lastUntil}})); }
+
+  // ---- signage ----
+  openSignage(){ this.setState({signageOpen:true}); }
+  closeSignage(){ this.setState({signageOpen:false}); }
+  uploadSlot(key){ this.setState(s=>({signage:{...s.signage,[key]:true}})); }
+  removeSlot(key){ this.setState(s=>({signage:{...s.signage,[key]:false}})); }
+  toggleCheck(key){ this.setState(s=>({signage:{...s.signage,[key]:!s.signage[key]}})); }
+  confirmSignage(){ const g=this.state.signage; if(g.bayEntry&&g.perimeter&&g.c1&&g.c2&&g.c3){ this.setState({signageVerified:true, signageOpen:false}); } }
+
+  wlStatus(w, now){
+    if(w.expiresAt===null) return {label:'Permanent', tone:'active'};
+    if(w.expiresAt < now) return {label:'Expired', tone:'expired'};
+    if(w.expiresAt - now < 10*60000) return {label:'Expiring', tone:'expiring'};
+    return {label:'Active', tone:'active'};
+  }
+  wlExpiryText(w, now){
+    if(w.expiresAt===null) return 'No expiry';
+    const diff=w.expiresAt-now;
+    if(diff<0) return 'Expired '+Math.ceil(-diff/60000)+'m ago';
+    const m=Math.ceil(diff/60000);
+    return m<60 ? 'in '+m+' min' : this.fmtTime(w.expiresAt);
+  }
+
+  renderVals(){
+    const s=this.state, now=s.now;
+    const TONE={
+      active:{bg:'#EAF6EF', fg:'#1E7A4D', dot:'#1E9E6A'},
+      expiring:{bg:'#FBF1DD', fg:'#9A6212', dot:'#D98A1F'},
+      expired:{bg:'#FBE9E5', fg:'#B23A2B', dot:'#D84A3A'},
+    };
+    const screen=s.screen;
+    const tabsDef=[
+      {id:'dashboard', label:'Dashboard', sub:'Manager · Desktop'},
+      {id:'capture', label:'Field Capture', sub:'Officer · Mobile'},
+      {id:'approvals', label:'Approvals', sub:'Occupier · Sign-off'},
+      {id:'kiosk', label:'Kiosk', sub:'Visitor · Tablet'},
+    ];
+    const tabs=tabsDef.map(t=>({label:t.label, sub:t.sub, active:screen===t.id, fg: screen===t.id?'#16181D':'#9AA0A8', onClick:()=>this.go(t.id)}));
+
+    // whitelist rows
+    const whitelistRows=s.whitelist.map(w=>{
+      const st=this.wlStatus(w,now); const tn=TONE[st.tone];
+      return {
+        plate:w.plate,
+        holderLabel: w.holder==='staff'?'Staff':'Visitor',
+        holderBg: w.holder==='staff'?'#EEEBFB':'#EEF0F2',
+        holderFg: w.holder==='staff'?'#5B4BDB':'#6E727A',
+        tenant:w.tenant,
+        expiryText:this.wlExpiryText(w,now),
+        expiryFg: st.tone==='expired'?'#B23A2B':(st.tone==='expiring'?'#9A6212':'#6E727A'),
+        statusLabel:st.label, pillBg:tn.bg, pillFg:tn.fg, dot:tn.dot,
+      };
+    });
+    const wlActive=s.whitelist.filter(w=>this.wlStatus(w,now).tone==='active').length;
+    const wlExpiring=s.whitelist.filter(w=>this.wlStatus(w,now).tone==='expiring').length;
+    const wlExpired=s.whitelist.filter(w=>this.wlStatus(w,now).tone==='expired').length;
+
+    // violations
+    const liveViolations=s.violations.filter(v=>v.status!=='dispatched' && v.status!=='cancelled');
+    const violationRows=s.violations.filter(v=>v.status!=='cancelled').map(v=>{
+      let timerLabel,timerColor,ringDeg='0deg',ringText='',ringSub='',statusLabel,statusBg,statusFg,btnLabel,btnBg,btnFg,btnBorder;
+      const rem=v.graceEndsAt-now;
+      if(v.status==='dispatched'){
+        timerLabel='Dispatched'; timerColor='#5B4BDB'; ringText='✓'; ringSub='towed'; ringDeg='360deg';
+        statusLabel='Dispatched'; statusBg='#EEEBFB'; statusFg='#5B4BDB';
+        btnLabel='View dispatch'; btnBg='#fff'; btnFg='#5B4BDB'; btnBorder='#DDD8F7';
+      } else if(v.status==='pending_approval'){
+        timerLabel='Awaiting approval'; timerColor='#B23A2B'; ringText='!'; ringSub='review'; ringDeg='360deg';
+        statusLabel='Ready to dispatch'; statusBg='#FBE9E5'; statusFg='#B23A2B';
+        btnLabel='Review & authorise'; btnBg='#16181D'; btnFg='#fff'; btnBorder='#16181D';
+      } else {
+        if(rem>0){
+          timerLabel='Grace '+this.clock(rem); timerColor='#9A6212';
+          ringText=this.clock(rem); ringSub='grace'; ringDeg=(360*Math.min(1,rem/(v.graceMin*60000)))+'deg';
+          statusLabel='In grace period'; statusBg='#FBF1DD'; statusFg='#9A6212';
+          btnLabel='Monitoring…'; btnBg='#FAFAFB'; btnFg='#9AA0A8'; btnBorder='#E6E8EC';
+        } else {
+          timerLabel='Grace ended'; timerColor='#B23A2B'; ringText='0:00'; ringSub='ended'; ringDeg='0deg';
+          statusLabel='Grace ended'; statusBg='#FBE9E5'; statusFg='#B23A2B';
+          btnLabel='Review & authorise'; btnBg='#16181D'; btnFg='#fff'; btnBorder='#16181D';
+        }
+      }
+      return {plate:v.plate, bay:v.bay, make:v.make, timerLabel, timerColor, ringDeg, ringText, ringSub, statusLabel, statusBg, statusFg, btnLabel, btnBg, btnFg, btnBorder, onReview:()=>this.review(v.id)};
+    });
+
+    // capture
+    const cap=s.cap;
+    const cv=s.violations.find(x=>x.id===cap.vId);
+    let graceTimer='15:00', graceDeg='360deg', graceEnded=false, graceState='Grace remaining', graceClockColor='#fff';
+    if(cv){ const rem=cv.graceEndsAt-now; if(rem>0){ graceTimer=this.clock(rem); graceDeg=(360*Math.min(1,rem/(cv.graceMin*60000)))+'deg'; graceEnded=false; graceState='Grace remaining'; graceClockColor='#fff'; } else { graceTimer='00:00'; graceDeg='0deg'; graceEnded=true; graceState='Grace ended'; graceClockColor='#E8836A'; } }
+    const captureSteps=[
+      {n:'1', title:'Capture & OCR', desc:'Read the plate, normalise to uppercase, strip spaces.', active:true},
+      {n:'2', title:'Whitelist check', desc:'Match against active registrations in real time.'},
+      {n:'3', title:'Grace countdown', desc:'Statutory wait before any enforcement step.'},
+      {n:'4', title:'Verification photo', desc:'Confirm the vehicle is still present after grace.'},
+      {n:'5', title:'Send for approval', desc:'Compile F5209 package for a human to sign.'},
+    ].map((st,i)=>({...st, bg: i===0?'#EEEBFB':'#F2F3F5', fg:i===0?'#5B4BDB':'#9AA0A8', titleColor:i===0?'#16181D':'#3A3E45'}));
+
+    // approvals
+    const queue=s.violations.filter(v=>v.status==='pending_approval'||v.status==='dispatched');
+    const queueRows=queue.map(v=>{
+      const sel=v.id===s.selectedApprovalId;
+      const disp=v.status==='dispatched';
+      return {plate:v.plate, bay:v.bay, onSelect:()=>this.selectApproval(v.id), active:sel,
+        rowBg: sel?'#F6F5FE':'#fff', accent: sel?'#5B4BDB':'transparent',
+        badge: disp?'Dispatched':'Pending', badgeBg: disp?'#EEEBFB':'#FBE9E5', badgeFg: disp?'#5B4BDB':'#B23A2B'};
+    });
+    const av=s.violations.find(x=>x.id===s.selectedApprovalId && (x.status==='pending_approval'||x.status==='dispatched'));
+    const hasAppr=!!av;
+    const ADDR='123 Coronation Drive, Milton QLD 4064', LAT='-27.4712', LNG='153.0045';
+    let appr=null, apprFields=[], dispatchJson='', apprDispatched=false, apprNeedsSig=false;
+    if(av){
+      apprDispatched = av.status==='dispatched';
+      apprNeedsSig = !apprDispatched;
+      appr={
+        plate:av.plate, make:av.make,
+        detectedText:'Initial · '+this.fmtDT(av.detectedAt),
+        verifyText: av.verifiedAt?('Verify · '+this.fmtDT(av.verifiedAt)):'Verify · pending',
+        lat:LAT, lng:LNG,
+        statusLabel: apprDispatched?'Dispatched':'Pending signature',
+        statusBg: apprDispatched?'#EEEBFB':'#FBF1DD',
+        statusFg: apprDispatched?'#5B4BDB':'#9A6212',
+      };
+      apprFields=[
+        {k:'Property', v:'Milton Business Park', font:"'Hanken Grotesk',sans-serif"},
+        {k:'Address', v:ADDR, font:"'Hanken Grotesk',sans-serif"},
+        {k:'Requesting tenancy', v:av.tenant, font:"'Hanken Grotesk',sans-serif"},
+        {k:'Vehicle', v:av.make, font:"'Hanken Grotesk',sans-serif"},
+        {k:'Bay location', v:av.bay, font:"'Hanken Grotesk',sans-serif"},
+        {k:'Plate (normalised)', v:this.norm(av.plate), font:"'JetBrains Mono',monospace"},
+        {k:'OCR confidence', v:Math.round(av.ocr*100)+'%', font:"'JetBrains Mono',monospace"},
+      ];
+      if(apprDispatched){
+        const payload={
+          event_type:'TOW_DISPATCH_REQUEST',
+          timestamp:new Date(av.dispatchedAt||now).toISOString(),
+          client_auth_token:'secure_token_abc123',
+          property_details:{name:'Milton Business Park', address:ADDR, latitude:Number(LAT), longitude:Number(LNG)},
+          vehicle_details:{plate:this.norm(av.plate), make_model:av.make, bay_location:av.bay},
+          compliance_vault:{compliance_pdf_url:'https://storage.allocated.app/vault/compliance_f5209_'+av.id+'.pdf', initial_log_time:new Date(av.detectedAt).toISOString(), authorized_by:'Michael Staal (Property Manager)'}
+        };
+        dispatchJson=JSON.stringify(payload,null,2);
+      }
+    }
+    const canAuth = hasAppr && apprNeedsSig && s.sigDrawn && s.signageVerified;
+
+    // kiosk
+    const k=s.kiosk;
+    const reasons=['Appointment','Loading / Delivery','Contractor','Visitor'].map(r=>({label:r, onPick:()=>this.pickReason(r),
+      bg: k.reason===r?'#16181D':'#fff', fg:k.reason===r?'#fff':'#3A3E45', border:k.reason===r?'#16181D':'#DADDE2'}));
+    const kCanSubmit = !!k.plate.trim();
+
+    const dashOverview = s.dashVariant==='overview';
+
+    return {
+      noop:()=>{},
+      tabs,
+      isDashboard: screen==='dashboard', isCapture: screen==='capture', isApprovals: screen==='approvals', isKiosk: screen==='kiosk',
+
+      // dashboard
+      setOverview:()=>this.setState({dashVariant:'overview'}),
+      setOps:()=>this.setState({dashVariant:'ops'}),
+      dashOverview, dashOps: !dashOverview,
+      ovBg: dashOverview?'#fff':'transparent', ovFg: dashOverview?'#16181D':'#8A9099', ovShadow: dashOverview?'0 1px 2px rgba(0,0,0,.08)':'none',
+      opBg: !dashOverview?'#fff':'transparent', opFg: !dashOverview?'#16181D':'#8A9099', opShadow: !dashOverview?'0 1px 2px rgba(0,0,0,.08)':'none',
+      m:{properties:1, bays:48, violations:liveViolations.length, completed:12,
+         violationsSub: liveViolations.length? 'needs review' : 'lot clear'},
+      vipColor: liveViolations.length?'#C0492F':'#16181D',
+      towOp:s.towOp,
+      signageBlocked: !s.signageVerified, signageOk: s.signageVerified,
+      verifySignage:()=>this.openSignage(),
+      signageOpen: s.signageOpen, openSignage:()=>this.openSignage(), closeSignage:()=>this.closeSignage(),
+      sigBay: s.signage.bayEntry, sigBayEmpty: !s.signage.bayEntry,
+      sigPerim: s.signage.perimeter, sigPerimEmpty: !s.signage.perimeter,
+      uploadBay:()=>this.uploadSlot('bayEntry'), uploadPerim:()=>this.uploadSlot('perimeter'),
+      removeBay:()=>this.removeSlot('bayEntry'), removePerim:()=>this.removeSlot('perimeter'),
+      sigChecks: [
+        {key:'c1', label:'Signage installed at every vehicle entry point'},
+        {key:'c2', label:'Lettering \u2265 50 mm, legible day and night'},
+        {key:'c3', label:'Operator name & 24/7 contact number displayed'},
+      ].map(c=>({label:c.label, onToggle:()=>this.toggleCheck(c.key), checked:s.signage[c.key], bg:s.signage[c.key]?'#5B4BDB':'#fff', border:s.signage[c.key]?'#5B4BDB':'#CBD0D6', tick:s.signage[c.key]?'\u2713':''})),
+      canConfirmSignage: (s.signage.bayEntry&&s.signage.perimeter&&s.signage.c1&&s.signage.c2&&s.signage.c3),
+      confirmSignage:()=>this.confirmSignage(),
+      confSigBg: (s.signage.bayEntry&&s.signage.perimeter&&s.signage.c1&&s.signage.c2&&s.signage.c3)?'#1E9E6A':'#C5C9CF',
+      confSigCursor: (s.signage.bayEntry&&s.signage.perimeter&&s.signage.c1&&s.signage.c2&&s.signage.c3)?'pointer':'not-allowed',
+      sigFootnote: 'Evidence is retained in the compliance vault and surfaced on every dispatch package.',
+      whitelistRows, whitelistCount:s.whitelist.length,
+      wlActive, wlExpiring, wlExpired,
+      violationRows, hasViolations: violationRows.length>0, noViolations: violationRows.length===0,
+
+      // capture
+      capViewfinder: cap.stage==='viewfinder', capScanning: cap.stage==='scanning', capClear: cap.stage==='clear', capGrace: cap.stage==='grace', capSubmitted: cap.stage==='submitted', capConfirm: cap.stage==='confirm',
+      capPlate: cap.plate||'—', capConfPct: cap.conf?Math.round(cap.conf*100):'—', capBay:'Visitor Bay 14',
+      capEditPlate: cap.editPlate||'', setCapEdit:(e)=>this.setCapEdit(e), confirmPlate:()=>this.confirmPlate(),
+      captureScan:()=>this.runScan('418 GTR', 0.96), captureScanClear:()=>this.runScan('549 TKP', 0.97), captureLowConf:()=>this.runScan('8BN 4OJ', 0.71),
+      skipGrace:()=>this.skipGrace(), captureVerify:()=>this.captureVerify(), captureReset:()=>this.captureReset(), viewInApprovals:()=>this.viewInApprovals(),
+      graceTimer, graceDeg, graceState, graceClockColor, graceRunning: !graceEnded, graceEnded,
+      captureSteps,
+
+      // approvals
+      queueRows, hasQueue: queueRows.length>0, noQueue: queueRows.length===0,
+      hasAppr, noAppr: !hasAppr, appr, apprFields, apprNeedsSig, apprDispatched, dispatchJson,
+      attachSig:this.attachSig, clearSig:()=>this.clearSig(), authorize:()=>this.authorize(),
+      sigEmpty: !s.sigDrawn,
+      authBg: canAuth?'#16181D':'#E6E8EC', authFg: canAuth?'#fff':'#A2A7AE', authCursor: canAuth?'pointer':'not-allowed',
+      authLabel: canAuth?'Sign & authorise dispatch':(s.signageVerified?'Sign to authorise':'Signage required'),
+
+      // kiosk
+      kioskForm: k.stage==='form', kioskReceipt: k.stage==='receipt',
+      kPlate:k.plate, kPhone:k.phone, reasons,
+      setKPlate:(e)=>this.setKPlate(e), setKPhone:(e)=>this.setKPhone(e),
+      kioskSubmit:()=>this.kioskSubmit(), kioskReset:()=>this.kioskReset(),
+      kSubmitBg: kCanSubmit?'#5B4BDB':'#C7C2EE', kSubmitCursor: kCanSubmit?'pointer':'not-allowed',
+      kLastPlate:k.lastPlate, kValidUntil: k.lastUntil?this.fmtTime(k.lastUntil):'—',
+    };
+  }
+}
+</script>
+</body>
+</html>

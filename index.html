@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Allocated — Compliance Engine</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *{box-sizing:border-box;}
+    body{margin:0;background:#F4F5F7;font-family:'Hanken Grotesk',system-ui,sans-serif;color:#16181D;-webkit-font-smoothing:antialiased;}
+    ::selection{background:rgba(91,75,219,.18);}
+    @keyframes alc-scan{0%{transform:translateY(-46px)}100%{transform:translateY(46px)}}
+    @keyframes alc-spin{to{transform:rotate(360deg)}}
+    @keyframes alc-rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+    canvas{touch-action:none;}
+    .alc-scroll::-webkit-scrollbar{width:8px;height:8px}
+    .alc-scroll::-webkit-scrollbar-thumb{background:#D6D9DE;border-radius:8px}
+  </style>
+  <!--
+    No build step, no CDN. React + ReactDOM are vendored UMD builds (loaded as
+    classic scripts below -> window.React / window.ReactDOM); the import map maps
+    bare specifiers to thin local ESM bridges. The app's own pure-logic modules
+    (src/legal, src/domain, src/store) are plain ESM and are the SAME modules the
+    Node test suite imports — one source of truth.
+    Serve over HTTP (npm start) and open this file; file:// will not load modules.
+  -->
+  <script src="./vendor/react.umd.js"></script>
+  <script src="./vendor/react-dom.umd.js"></script>
+  <script type="importmap">
+  {
+    "imports": {
+      "react": "./vendor/react.mjs",
+      "react-dom/client": "./vendor/react-dom-client.mjs",
+      "htm": "./vendor/htm.module.js"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="module" src="./src/ui/app.js"></script>
+  <noscript>Allocated requires JavaScript.</noscript>
+</body>
+</html>
